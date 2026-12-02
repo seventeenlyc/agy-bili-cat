@@ -53,12 +53,12 @@ function extractZip(zip, destination) {
 }
 
 function findPackageRoot(extracted) {
-  const valid = dir => isFile(path.join(dir, 'package.json')) && isDirectory(path.join(dir, 'lib')) && isDirectory(path.join(dir, 'tools'))
+  const valid = dir => isFile(path.join(dir, 'package.json')) && isFile(path.join(dir, 'plugin.json')) && isDirectory(path.join(dir, 'lib')) && isDirectory(path.join(dir, 'tools'))
   if (valid(extracted)) return extracted
   const candidates = walk(extracted, file => path.basename(file) === 'package.json')
     .map(file => path.dirname(file)).filter(valid)
   if (candidates.length === 1) return candidates[0]
-  throw Error(candidates.length ? 'zip 中存在多个插件根目录，无法自动选择' : 'zip 中找不到同时包含 package.json、lib/、tools/ 的插件根目录')
+  throw Error(candidates.length ? 'zip 中存在多个插件根目录，无法自动选择' : 'zip 中找不到同时包含 package.json、plugin.json、lib/、tools/ 的插件根目录')
 }
 
 // 仅遮蔽注释，保留字符串内容与换行，避免把示例或注释里的 import 当成依赖。
@@ -141,10 +141,12 @@ try {
   }
 
   const errors = []
-  for (const required of ['package.json', 'lib', 'tools', 'lib/index.js', 'tools/bili.mjs']) {
+  for (const required of ['package.json', 'plugin.json', 'assets/logo.svg', 'sidecars/whale/sidecar.json', 'sidecars/whale/main.mjs', 'lib', 'tools', 'lib/index.js', 'tools/bili.mjs']) {
     if (!fs.existsSync(path.join(root, required))) errors.push('缺少必需条目：' + required)
   }
-  const files = ['lib', 'tools'].flatMap(dir => walk(path.join(root, dir), file => /\.(?:js|mjs)$/i.test(file)))
+  const files = ['lib', 'tools', 'mcp', 'sidecars']
+    .filter(dir => isDirectory(path.join(root, dir)))
+    .flatMap(dir => walk(path.join(root, dir), file => /\.(?:js|mjs)$/i.test(file)))
   if (!files.length) errors.push('lib/ 与 tools/ 下没有可检查的 JS/MJS 文件')
 
   let importCount = 0

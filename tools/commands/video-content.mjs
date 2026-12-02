@@ -75,14 +75,14 @@ if (!wantRepo) {
   console.log('  要给就加 --repo <owner/name>；不给就不猜 ✓')
 } else {
   const repo = wantRepo
-  const meta = await (await fetch(`https://api.github.com/repos/${repo}`, { headers: { 'user-agent': 'dsh-recon' } })).json()
+  const meta = await (await fetch(`https://api.github.com/repos/${repo}`, { headers: { 'user-agent': 'bili-whale-recon' } })).json()
   if (!meta.full_name) {
     console.log(`  取不到 ${repo}（code=${meta.message ?? '?'}）`)
   } else {
     console.log(`  ${meta.full_name}  ★${meta.stargazers_count}  ${meta.pushed_at?.slice(0, 10)}  license=${meta.license?.spdx_id ?? '-'}`)
     console.log(`  ${meta.description ?? ''}`)
     try {
-      const readme = await (await fetch(`https://raw.githubusercontent.com/${repo}/${meta.default_branch}/README.md`, { headers: { 'user-agent': 'dsh-recon' } })).text()
+      const readme = await (await fetch(`https://raw.githubusercontent.com/${repo}/${meta.default_branch}/README.md`, { headers: { 'user-agent': 'bili-whale-recon' } })).text()
       const lines = readme.split('\n').filter((l) => l.trim() !== '')
       console.log('  README 前 25 行非空内容:')
       for (const l of lines.slice(0, 25)) console.log('    ' + l.slice(0, 130))

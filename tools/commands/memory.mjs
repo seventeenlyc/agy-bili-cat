@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { dshPath } from '../lib/paths.mjs'
+import { whalePath } from '../lib/paths.mjs'
 
 // memory：在写过的东西里找一句话
 //   只搜 markdown（两本日记 + 记忆索引），纯 fs 逐行匹配：
@@ -20,7 +20,7 @@ import { dshPath } from '../lib/paths.mjs'
 //   node memory.mjs search 答应 --dir D:/backup/whale-life
 //
 // 搜索范围
-//   默认 DSH_HOME/whale-life（日记由 life-store 渲染到 whale-life/<账号指纹>/whale-diary.md）。
+//   默认 WHALE_HOME/whale-life（日记由 life-store 渲染到 whale-life/<账号指纹>/whale-diary.md）。
 //   可用环境变量 WHALE_MEMORY_DIR 或参数 --dir 覆盖。
 //   只搜这三类文件名：whale-diary.md / whale-diary-private.md / whale-memory-index.md。
 //
@@ -66,7 +66,7 @@ function rootDir() {
   if (typeof given === 'string' && given) return path.resolve(given)
   const env = process.env.WHALE_MEMORY_DIR
   if (env) return path.resolve(env)
-  return dshPath('whale-life')
+  return whalePath('whale-life')
 }
 
 /** 在根目录下找三类文件（深度 2，够覆盖 whale-life/<指纹>/ 这一层）。 */

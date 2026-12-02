@@ -1,43 +1,37 @@
 {
-  "name": "dsh-bili-whale",
+  "name": "bili-whale",
   "version": "1.0.3",
-  "description": "DSH B站插件：持续浏览、动态记忆、自我归纳与有证据的心情和分享欲。",
+  "description": "Antigravity B站鲸鱼插件：持续浏览、动态记忆、自我归纳与有证据的心情和分享欲。",
   "keywords": [
-    "dsh",
-    "dsh-plugin",
-    "deepseek-harness",
+    "antigravity",
+    "agy-plugin",
     "bilibili",
     "agent",
     "diary"
   ],
   "type": "module",
-  "main": "lib/index.js",
-  "exports": {
-    ".": "./lib/index.js",
-    "./client": "./lib/client.js",
-    "./package.json": "./package.json"
+  "scripts": {
+    "install:agy": "node scripts/install-local.mjs",
+    "check:release": "node --unhandled-rejections=strict scripts/check-release.mjs",
+    "verify:offline": "node --unhandled-rejections=strict scripts/verify-core-smoke.mjs && node --unhandled-rejections=strict scripts/verify-diary-quota.mjs && node --unhandled-rejections=strict scripts/verify-affect-topics.mjs && node --unhandled-rejections=strict scripts/verify-social-dynamic.mjs && node --unhandled-rejections=strict scripts/verify-formation-heal.mjs && node --unhandled-rejections=strict scripts/verify-p2-prs.mjs && node --unhandled-rejections=strict scripts/verify-agy-host.mjs"
   },
   "files": [
+    "plugin.json",
+    "assets",
+    "mcp_config.json",
+    "mcp",
+    "sidecars",
+    "skills",
     "lib",
     "tools",
     "behavior",
-    "cordis.patch.yml",
+    "vendor",
+    "stickers",
     "README.md",
     "LICENSE",
     "NOTICE.md",
-    "LIFE-STATE-CONTRACT.md",
-    "vendor",
-    "stickers"
+    "LIFE-STATE-CONTRACT.md"
   ],
-  "dsh": {
-    "bundle": {
-      "patch": "./cordis.patch.yml"
-    },
-    "client": {
-      "inject": [],
-      "platform": "web"
-    }
-  },
   "license": "MIT",
   "dependencies": {},
   "engines": {

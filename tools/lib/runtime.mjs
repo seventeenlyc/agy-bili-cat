@@ -1,4 +1,3 @@
-import { resolveHome } from './home.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -16,20 +15,16 @@ export function probeRuntime(file, env) {
   } catch { return false }
   finally { if (dir) fs.rmSync(dir, { recursive: true, force: true }) }
 }
-export function resolveRuntime(dshHome, options = {}) {
+export function resolveRuntime(whaleHome, options = {}) {
   const env = options.env ?? process.env, platform = options.platform ?? process.platform
-  const home = options.home ?? resolveHome({env})
   const electron = options.electron ?? Boolean(process.versions.electron)
   const current = options.execPath ?? process.execPath
   const probe = options.probe ?? probeRuntime
   const bin = platform === 'win32' ? 'node.exe' : 'node'
-  const cands = [env.DSH_NODE, env.DSH_DESKTOP_NODE_EXECUTABLE]
-  for (const root of new Set([path.join(dshHome, 'dsh-runtimes'), path.join(home, '.dsh', 'dsh-runtimes')])) {
-    try { for (const d of fs.readdirSync(root)) cands.push(path.join(root, d, 'dependencies', 'node', 'bin', bin)) } catch {}
-  }
+  const cands = [env.WHALE_NODE, env.DSH_NODE]
   const sep = platform === 'win32' ? ';' : ':'
   for (const dir of String(env.PATH ?? '').split(sep)) if (dir) cands.push(path.join(dir.replace(/^"|"$/g, ''), bin))
-  if (platform === 'darwin') cands.push('/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-runtime/dependencies/node/bin/node', '/opt/homebrew/bin/node', '/usr/local/bin/node', '/usr/bin/node')
+  if (platform === 'darwin') cands.push('/opt/homebrew/bin/node', '/usr/local/bin/node', '/usr/bin/node')
   if (platform === 'win32' && env.ProgramFiles) cands.push(path.join(env.ProgramFiles, 'nodejs', bin))
   if (options.allowCurrent && !electron) cands.push(current)
   for (const file of new Set(cands.filter(Boolean))) {
@@ -39,5 +34,5 @@ export function resolveRuntime(dshHome, options = {}) {
     const nodeEnv = { ...env, ELECTRON_RUN_AS_NODE: '1' }
     if (probe(current, nodeEnv)) return { file: current, env: nodeEnv }
   }
-  throw Error('[bili-whale] 找不到可执行脚本的 node 运行时，请设置 DSH_NODE 为真实 node 的绝对路径')
+  throw Error('[bili-whale] 找不到可执行脚本的 node 运行时，请设置 WHALE_NODE 为真实 node 的绝对路径')
 }

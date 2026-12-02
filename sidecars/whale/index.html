@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>养鱼 · Bili Whale</title>
+<script src="/preload.js"></script>
+<style>
+  :root {
+    --bg: var(--background, #181a1f);
+    --fg: var(--foreground, #e5e7eb);
+    --muted: var(--muted-foreground, #9ca3af);
+    --border-col: var(--border, rgba(148, 163, 184, 0.25));
+    --card: color-mix(in srgb, var(--fg) 5%, transparent);
+    --ok: #22c55e;
+    --warn: #f59e0b;
+    --err: #ef4444;
+    --accent: #38bdf8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font: 13px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  main { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+  .sub { font-size: 12px; color: var(--muted); }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  button {
+    font: inherit;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border-col);
+    background: var(--card);
+    color: var(--fg);
+    cursor: pointer;
+  }
+  button:hover { border-color: var(--accent); }
+  .card {
+    border: 1px solid var(--border-col);
+    border-radius: 8px;
+    padding: 10px 12px;
+    background: var(--card);
+  }
+  .card-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .kv {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    padding: 4px 0;
+    border-top: 1px dashed var(--border-col);
+  }
+  .kv:first-child { border-top: none; }
+  .badge {
+    font-size: 11px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    border: 1px solid var(--border-col);
+    white-space: nowrap;
+  }
+  .badge.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+  .badge.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
+  .badge.err { color: var(--err); border-color: color-mix(in srgb, var(--err) 45%, transparent); }
+  .session-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 0;
+    border-top: 1px dashed var(--border-col);
+  }
+  .session-row:first-child { border-top: none; }
+  .session-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .session-title { font-weight: 600; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; color: var(--muted); word-break: break-all; }
+  .error-box { color: var(--err); font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>🐋 Bili Whale · 养鱼后台</h1>
+      <div class="sub" id="home-info">加载中...</div>
+    </div>
+    <div class="actions">
+      <button id="btn-refresh">刷新</button>
+    </div>
+  </header>
+
+  <section class="card">
+    <div class="card-title">
+      <span>调度器状态与今日计划</span>
+      <span id="sched-badge" class="badge">检查中</span>
+    </div>
+    <div id="sched-body"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">
+      <span>配额 · 心情 · 日记</span>
+      <span id="today-badge" class="badge">-</span>
+    </div>
+    <div id="life-body"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">
+      <span>鲸鱼会话映射</span>
+      <span id="sessions-count" class="badge">0</span>
+    </div>
+    <div id="sessions-body"></div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const homeInfo = document.getElementById('home-info');
+  const schedBadge = document.getElementById('sched-badge');
+  const schedBody = document.getElementById('sched-body');
+  const todayBadge = document.getElementById('today-badge');
+  const lifeBody = document.getElementById('life-body');
+  const sessionsCount = document.getElementById('sessions-count');
+  const sessionsBody = document.getElementById('sessions-body');
+  const btnRefresh = document.getElementById('btn-refresh');
+
+  const sFetch = (url, opts) =>
+    window.sidecar && typeof window.sidecar.fetch === 'function'
+      ? window.sidecar.fetch(url, opts)
+      : fetch(url, opts);
+
+  function esc(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function fmtTime(ms) {
+    if (!ms || !Number.isFinite(Number(ms))) return '-';
+    return new Date(Number(ms)).toLocaleString();
+  }
+
+  function kv(label, value) {
+    return `<div class="kv"><span>${esc(label)}</span><span class="sub">${esc(value)}</span></div>`;
+  }
+
+  function renderHost(host) {
+    if (!host?.ok) {
+      homeInfo.textContent = '无法获取宿主信息';
+      return;
+    }
+    homeInfo.textContent = `数据目录: ${host.whaleHome} · 工作区: ${host.workDir}`;
+    const list = Array.isArray(host.sessions) ? host.sessions : [];
+    sessionsCount.textContent = String(list.length);
+    if (!list.length) {
+      sessionsBody.innerHTML = '<div class="sub">暂无已创建的鲸鱼会话（等待生物钟或监听首次触发）</div>';
+      return;
+    }
+    const canToggle = Boolean(window.sidecar?.ui?.toggleConversation);
+    sessionsBody.innerHTML = list
+      .map((s) => {
+        const stateText = s.runState || (s.running === true ? 'RUN_STATE_RUNNING' : '未刷新');
+        const btn = canToggle
+          ? `<button data-conv="${esc(s.conversationId)}">打开</button>`
+          : '';
+        return `
+          <div class="session-row">
+            <div class="session-meta">
+              <div class="session-title">${esc(s.title || '🐋 鲸鱼')} <span class="badge">${esc(s.sessionRole || 'legacy')}</span></div>
+              <div class="mono">${esc(s.conversationId)} · ${esc(stateText)} · 最近投递 ${esc(fmtTime(s.lastPromptAt))}</div>
+            </div>
+            <div>${btn}</div>
+          </div>`;
+      })
+      .join('');
+
+    if (canToggle) {
+      for (const btn of sessionsBody.querySelectorAll('button[data-conv]')) {
+        btn.addEventListener('click', () => {
+          const cid = btn.getAttribute('data-conv');
+          if (cid) window.sidecar.ui.toggleConversation(cid);
+        });
+      }
+    }
+  }
+
+  function renderStatus(status) {
+    if (!status?.ok) {
+      schedBadge.className = 'badge err';
+      schedBadge.textContent = '状态异常';
+      schedBody.innerHTML = `<div class="error-box">${esc(status?.error || '读取状态失败')}</div>`;
+      lifeBody.innerHTML = '';
+      return;
+    }
+
+    const sch = status.scheduler || {};
+    const st = sch.status || 'unknown';
+    schedBadge.className = 'badge ' + (st === 'idle' || st === 'running' || st === 'waiting' ? 'ok' : st === 'stopped' || st === 'startup-failed' ? 'err' : 'warn');
+    schedBadge.textContent = st;
+
+    const plan = status.plan;
+    const planText = plan
+      ? `${plan.action || '-'}${plan.atText ? ' @ ' + plan.atText : ''} (今日第 ${plan.wakes ?? 0} 次)`
+      : '暂无计划';
+
+    schedBody.innerHTML = [
+      kv('上次 Tick', fmtTime(sch.lastTickAt)),
+      kv('最近原因', sch.lastReason || '-'),
+      kv('今日计划', planText),
+      kv('待确认投递', String(status.delivery?.unconfirmed ?? 0)),
+      sch.lastError ? `<div class="error-box">最近错误 (${esc(sch.lastError.stage)}): ${esc(sch.lastError.message)}</div>` : '',
+    ].join('');
+
+    todayBadge.textContent = status.today || '-';
+    const affect = status.affect || {};
+    const diary = status.diary || {};
+    const pubCursor = diary.cursors?.public ?? '-';
+    const privCursor = diary.cursors?.private ?? '-';
+    lifeBody.innerHTML = [
+      kv('今日分享 / 上限', `${status.shares ?? 0} / ${status.sharesMax ?? 3}`),
+      kv('今日评论数 / 已回复人数', `${status.commentsToday ?? 0} / ${status.repliedPeople ?? 0}`),
+      kv('分享欲 / 待分享话题', `${affect.shareValue ?? '-'} / ${affect.topicCount ?? 0}`),
+      kv('日记游标 (公开 / 私人)', `${pubCursor} / ${privCursor}`),
+    ].join('');
+  }
+
+  async function refresh() {
+    try {
+      const [hostRes, statusRes] = await Promise.all([
+        sFetch('/api/whale/host', { method: 'GET' }),
+        sFetch('/dsh-bili/api/status', { method: 'GET' }),
+      ]);
+      const [hostJson, statusJson] = await Promise.all([hostRes.json(), statusRes.json()]);
+      renderHost(hostJson);
+      renderStatus(statusJson);
+    } catch (err) {
+      schedBadge.className = 'badge err';
+      schedBadge.textContent = '连接失败';
+      schedBody.innerHTML = `<div class="error-box">${esc(err?.message || err)}</div>`;
+    }
+  }
+
+  btnRefresh.addEventListener('click', refresh);
+  refresh();
+  setInterval(refresh, 5000);
+})();
+</script>
+</body>
+</html>

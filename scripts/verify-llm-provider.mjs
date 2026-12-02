@@ -15,7 +15,10 @@ const route = '/dsh-bili/api/settings'
 const keyRoute = '/dsh-bili/api/llm-credentials'
 const savedKey = 'fixture-local-api-key'
 const envKey = 'fixture-env-api-key'
+const anthropicKey = 'fixture-anthropic-api-key'
+const geminiKey = 'fixture-gemini-api-key'
 const requests = []
+let nativeMode = 'ok'
 let host
 let scheduler
 let upstreamMode = 'ok'
@@ -29,6 +32,28 @@ const server = createServer(async (req, res) => {
   const chunks = []
   for await (const part of req) chunks.push(part)
   const data = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+  const native = req.url.startsWith('/anthropic/') ? 'anthropic' : req.url.startsWith('/gemini/') ? 'gemini' : null
+  if (native) {
+    const { authorization, 'x-api-key': anthropic, 'anthropic-version': version, 'x-goog-api-key': gemini } = req.headers
+    requests.push({ path: req.url, data, authorization, anthropic, version, gemini })
+    res.writeHead(200, { 'Content-Type': 'text/event-stream' })
+    const sse = value => 'data: ' + JSON.stringify(value) + '\n\n'
+    if (native === 'anthropic') {
+      res.write('event: ping\n' + sse({ type: 'ping' }))
+      if (nativeMode === 'tool') return res.end(sse({ type: 'content_block_start', content_block: { type: 'tool_use' } }))
+      res.write(sse({ type: 'content_block_delta', delta: { type: 'thinking_delta', thinking: '勿混入正文' } }))
+      res.write(sse({ type: 'content_block_delta', delta: { type: 'text_delta', text: '{"result":' } }))
+      res.write(sse({ type: 'content_block_delta', delta: { type: 'text_delta', text: '"鲸鱼"}' } }))
+      res.write(sse({ type: 'message_delta', delta: { stop_reason: nativeMode === 'length' ? 'max_tokens' : 'end_turn' } }))
+      res.end(nativeMode === 'truncated' ? undefined : sse({ type: 'message_stop' }))
+      return
+    }
+    if (nativeMode === 'blocked') return res.end(sse({ promptFeedback: { blockReason: 'SAFETY' } }))
+    if (nativeMode === 'tool') return res.end(sse({ candidates: [{ content: { parts: [{ functionCall: { name: 'unknown' } }] } }] }))
+    res.write(sse({ candidates: [{ content: { parts: [{ text: '勿混入正文', thought: true }, { text: '{"result":' }] } }] }))
+    res.end(sse({ candidates: [{ index: 0, content: { parts: [{ text: '"鲸鱼"}' }] }, finishReason: nativeMode === 'length' ? 'MAX_TOKENS' : 'STOP' }] }))
+    return
+  }
   requests.push({ path: req.url, authorization: req.headers.authorization, data })
   if (upstreamMode === 'redirect') {
     res.writeHead(307, { Location: '/redirect-target' }).end()
@@ -117,7 +142,7 @@ try {
       : routes.get(method + ' ' + name)
     assert.ok(handler, 'Missing API route: ' + name)
     const { status, body } = await handler(data)
-    assert.ok(!body.includes(savedKey) && !body.includes(envKey), 'Settings route disclosed an API key')
+    assert.ok([savedKey, envKey, anthropicKey, geminiKey].every(secret => !body.includes(secret)), 'Settings route disclosed an API key')
     return { status, body: JSON.parse(body) }
   }
   assert.deepEqual((await api(route, {}, 'GET')).body.config.llm, {
@@ -209,8 +234,62 @@ try {
   assert.equal((await api(route, { config: { llm: { apiKeyEnv: 'WHALE_TEST_UNSET_LLM_KEY' } } })).status, 200)
   assert.equal(complete.available(), false)
   await assert.rejects(invoke(), { code: 'AFFECT_LLM_UNAVAILABLE' })
-  const restored = await api(route, { config: { llm: { apiKeyEnv: 'WHALE_TEST_LLM_KEY' } } })
+
+  // Existing on-disk OpenAI keys remain usable and must never cross provider boundaries.
+  await writeFile(keyPath, JSON.stringify({ apiKey: savedKey }))
+  const localBase = new URL(baseUrl).origin
+  const saveSettings = llm => api(route, { config: { llm } })
+  const switchToAnthropic = await saveSettings({ type: 'anthropic', model: 'claude-fixture' })
+  assert.equal(switchToAnthropic.status, 200, 'Anthropic should accept its default endpoint')
+  assert.equal(switchToAnthropic.body.config.llm.apiKeyEnv, '')
+  assert.notEqual(switchToAnthropic.body.config.llm.baseUrl, baseUrl)
+  assert.equal(switchToAnthropic.body.llmCredentials.present, false)
+  assert.equal((await saveSettings({ baseUrl: localBase + '/anthropic/v1' })).status, 200)
+  assert.equal((await api(keyRoute, { action: 'save', provider: 'gemini', apiKey: geminiKey })).status, 409)
+  assert.equal((await api(keyRoute, { action: 'save', provider: 'anthropic', apiKey: anthropicKey })).status, 200)
+  assert.equal(await invoke(), '{"result":"鲸鱼"}')
+  assert.deepEqual(requests.at(-1), {
+    path: '/anthropic/v1/messages', authorization: undefined, anthropic: anthropicKey, version: '2023-06-01', gemini: undefined,
+    data: {
+      model: 'claude-fixture', stream: true, max_tokens: 42, system: 'fixture system',
+      messages: [{ role: 'user', content: 'fixture prompt' }],
+    },
+  })
+  nativeMode = 'truncated'
+  await assert.rejects(invoke(), { code: 'AFFECT_INCOMPLETE' })
+  nativeMode = 'tool'
+  await assert.rejects(invoke(), { code: 'AFFECT_TOOL_CALL' })
+
+  assert.equal((await saveSettings({ type: 'gemini', model: '../other/model' })).status, 400)
+  const switchToGemini = await saveSettings({ type: 'gemini', baseUrl: localBase + '/gemini', model: 'models/gemini-fixture' })
+  assert.equal(switchToGemini.status, 200)
+  assert.equal(switchToGemini.body.llmCredentials.present, false)
+  assert.equal((await api(keyRoute, { action: 'save', provider: 'gemini', apiKey: geminiKey })).status, 200)
+  nativeMode = 'ok'
+  assert.equal(await invoke(), '{"result":"鲸鱼"}')
+  assert.deepEqual(requests.at(-1), {
+    path: '/gemini/v1beta/models/gemini-fixture:streamGenerateContent?alt=sse',
+    authorization: undefined, anthropic: undefined, version: undefined, gemini: geminiKey,
+    data: {
+      systemInstruction: { parts: [{ text: 'fixture system' }] },
+      contents: [{ role: 'user', parts: [{ text: 'fixture prompt' }] }],
+      generationConfig: { maxOutputTokens: 42 },
+    },
+  })
+  for (const [mode, code] of [['blocked', 'AFFECT_FINISH_INVALID'], ['length', 'AFFECT_FINISH_INVALID'], ['tool', 'AFFECT_TOOL_CALL']]) {
+    nativeMode = mode
+    await assert.rejects(invoke(), { code })
+  }
+  assert.equal((await api(keyRoute, { action: 'clear', provider: 'gemini' })).body.llmCredentials.present, false)
+  assert.equal((await saveSettings({ type: 'anthropic', baseUrl: localBase + '/anthropic/v1', model: 'claude-fixture' })).body.llmCredentials.source, 'file')
+  nativeMode = 'ok'
+  assert.equal(await invoke(), '{"result":"鲸鱼"}')
+  assert.equal(requests.at(-1).anthropic, anthropicKey)
+  console.log('PASS Anthropic 与 Gemini 原生请求、流式文本、结束状态和提供商密钥隔离')
+
+  const restored = await saveSettings({ type: 'openai-compatible', baseUrl, model: 'second-model', apiKeyEnv: 'WHALE_TEST_LLM_KEY' })
   assert.equal(restored.status, 200)
+  assert.equal(restored.body.llmCredentials.source, 'file')
   host.dispose()
   host = createAgyHost({ ...createLlmProvider(), agentApi: {}, whaleHome })
 

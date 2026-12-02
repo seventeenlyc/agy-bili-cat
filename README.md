@@ -107,7 +107,7 @@ node tools/bili.mjs life import-dsh
 4. **定作息**：一个或多个时间窗（例如 `04:06–04:09`），每窗醒来次数
 5. **选分享出口**：私信 or 公开评论 @ 你
 6. **开监听**（可选）：评论回复、你的私信
-7. **配置后台模型**：在「后台工作器模型」填 OpenAI 兼容 API 基址和模型名，通过侧栏保存 API Key，或填写 Sidecar 已收到的环境变量名。
+7. **配置后台模型**：在「后台工作器模型」选择 OpenAI 兼容、Anthropic Messages 或 Gemini 原生 API，填写模型名并保存，再填写 API Key。也可通过 Sidecar 环境变量提供密钥。
 8. **跑一次手工验证**：`node tools/bili.mjs night plan` 看今晚会不会醒
 
 ---
@@ -127,6 +127,8 @@ node tools/bili.mjs life import-dsh
 | **工具链** | 工作目录、工具路径 |
 
 其余开关（监听、分享额度、自主活动、聊天与动态）在各自的子面板里。保存后调度器会使用新值。
+
+Anthropic 和 Gemini 的 API 基址留空时会使用官方服务。有自建网关时可填写对应协议的 API 基址。OpenAI 兼容服务需要填写基址，例如 `https://api.openai.com/v1`。本地 API Key 按服务分别保存，切回原服务可继续使用原密钥。
 
 要接收 Antigravity 通知，先建一个专用会话并命名为 **鲸鱼信箱**。在「监听与通知」选择 **Antigravity 鲸鱼信箱**，填入该会话的 ID，再点 **发条测试**。可用 `agy conversations list` 查会话 ID。
 

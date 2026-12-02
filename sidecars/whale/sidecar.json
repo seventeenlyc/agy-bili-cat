@@ -11,16 +11,8 @@
   "description": "B 站鲸鱼后台调度器与控制面板：自主唤醒、监听回复、日记与记忆工作器",
   "has_web_ui": true,
   "agent_permissions": {
-    "workspace_uris": [
-      "file:///C:/Users/21666/.bili-whale/whale-work"
-    ],
     "access_grants": [
-      "command(node \"C:/Users/21666/.gemini/config/plugins/bili-whale/tools/bili.mjs\" config)",
-      "command(regex:node [\"']?[cC]:[/\\\\]Users[/\\\\]21666[/\\\\]\\.gemini[/\\\\]config[/\\\\]plugins[/\\\\]bili-whale[/\\\\]tools[/\\\\]bili\\.mjs( .*)?)",
-      "read_file(C:/Users/21666/.gemini/config/plugins/bili-whale)",
-      "read_file(C:/Users/21666/.bili-whale)",
-      "write_file(C:/Users/21666/.bili-whale/whale-work)",
-      "mcp(bili-whale_bili/bili_p0_probe)"
+      "mcp(bili-whale_bili/bili)"
     ]
   },
   "ui_config": {

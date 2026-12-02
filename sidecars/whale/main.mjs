@@ -6,6 +6,8 @@ import { createAgentApi } from '../../lib/agentapi.js'
 import { createAgyHost } from '../../lib/agy-host.js'
 import { createLlmProvider } from '../../lib/llm-provider.js'
 import plugin from '../../lib/index.js'
+import { readSchedulerHealth } from '../../lib/scheduler-health.js'
+import { isPending } from '../../tools/lib/night-plan.mjs'
 
 const { SidecarApp, Response } = await import('sidecar_sdk')
 
@@ -31,6 +33,10 @@ if (process.argv.includes('--smoke-check')) {
   process.exit(0)
 }
 
+if (!process.env.ANTIGRAVITY_SIDECAR_UI_TOKEN) {
+  throw new Error('Antigravity did not supply the Whale sidecar UI token')
+}
+
 mkdirSync(WORK_DIR, { recursive: true })
 
 const app = new SidecarApp()
@@ -53,24 +59,40 @@ const host = createAgyHost({
 
 plugin.apply(host.ctx)
 
-app.page('/', () => {
-  return new Response(readFileSync(join(HERE, 'index.html'), 'utf8'), {
-    contentType: 'text/html; charset=utf-8',
-  })
-})
+const javascript = 'application/javascript; charset=utf-8'
+for (const [url, file, contentType] of [
+  ['/', join(HERE, 'index.html'), 'text/html; charset=utf-8'],
+  ['/whale.css', join(HERE, 'styles.css'), 'text/css; charset=utf-8'],
+  ['/whale-client.js', join(PLUGIN_ROOT, 'lib', 'client.js'), javascript],
+  ['/react.js', join(PLUGIN_ROOT, 'vendor', 'react', 'react.production.min.js'), javascript],
+  ['/react-dom.js', join(PLUGIN_ROOT, 'vendor', 'react', 'react-dom.production.min.js'), javascript],
+]) {
+  const content = readFileSync(file)
+  app.page(url, () => new Response(content, { contentType }))
+}
 
-app.api(
-  '/api/whale/host',
-  () => ({
-    ok: true,
-    whaleHome: WHALE_HOME,
-    workDir: WORK_DIR,
-    pluginRoot: PLUGIN_ROOT,
-    projectId: process.env.ANTIGRAVITY_PROJECT_ID || '',
-    sessions: host.listSessions(),
-  }),
-  'GET',
-)
+function pendingWake() {
+  try {
+    const plan = JSON.parse(readFileSync(join(WHALE_HOME, 'whale-night.json'), 'utf8'))
+    if (isPending(plan)) return { atMs: plan.atMs, action: plan.action }
+    return null
+  } catch (error) {
+    if (error.code === 'ENOENT') return null
+    return { error: '无法读取生物钟计划，请查看运行诊断' }
+  }
+}
+
+app.api('/api/whale/host', () => {
+  const diagnostic = readSchedulerHealth(WHALE_HOME)
+  const scheduler = diagnostic?.pid === process.pid
+    ? { status: diagnostic.status, lastTickAt: diagnostic.lastTickAt, lastReason: diagnostic.lastReason }
+    : null
+  const sessions = host.listSessions()
+    .filter(session => session.conversationId && session.runState !== 'NOT_FOUND')
+    .sort((a, b) => (b.lastPromptAt ?? 0) - (a.lastPromptAt ?? 0))
+    .map(({ localSessionId, conversationId, title }) => ({ localSessionId, conversationId, title }))
+  return { ok: true, scheduler, nextWake: pendingWake(), sessions }
+}, 'POST')
 
 let shuttingDown = false
 for (const sig of ['SIGINT', 'SIGTERM']) {

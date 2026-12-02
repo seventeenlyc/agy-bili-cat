@@ -154,7 +154,7 @@ if (joined.includes('signalstats')) {
         ...baseEnv,
         USERPROFILE: home,
         HOME: home,
-        DSH_HOME: dshHome,
+        WHALE_HOME: dshHome,
         BILI_WHALE_CONFIG: path.join(dshHome, 'fixture-config.json'),
         WHALE_MEMORY_DIR: path.join(dshHome, 'memory'),
       },

@@ -23,6 +23,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { config } from '../lib/config.mjs'
 import { NODE_EXE } from '../lib/nodebin.mjs'   // 2026-10-21：别用 process.execPath（Electron 里它是主程序 ✗）
+import { sendAgyMailbox } from '../../lib/agy-mailbox.js'
 
 const argv = process.argv.slice(2)
 const DRY = argv.includes('--dry')
@@ -149,6 +150,8 @@ try {
     console.log(DRY ? '[dry] 方式=none（不推送）→ 什么也不做 ✓' : '（方式=none：不推送）')
   } else if (type === 'desktop') {
     sendDesktop()
+  } else if (type === 'agy') {
+    console.log(await sendAgyMailbox(n, { title, text }, { dry: DRY }))
   } else if (type === 'webhook') {
     if (!n.url) throw new Error('config.notify.url 没配')
     await sendWebhook(n.url, n.template)

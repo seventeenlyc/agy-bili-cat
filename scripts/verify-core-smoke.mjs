@@ -23,12 +23,12 @@ const clock = () => now
 try {
   process.env.USERPROFILE = dir
   process.env.HOME = dir
-  process.env.DSH_HOME = dshHome
+  process.env.WHALE_HOME = dshHome
   process.env.BILI_WHALE_CONFIG = path.join(dir, 'fixture-config.json')
   delete process.env.WHALE_ACTIVITY_DEADLINE
   globalThis.fetch = async () => { throw Error('NETWORK_FORBIDDEN') }
 
-  // 动态导入确保 paths.mjs 也只看到临时 HOME / DSH_HOME。
+  // 动态导入确保 paths.mjs 也只看到临时 HOME / WHALE_HOME。
   const { createLifeStore } = await import('../tools/lib/life-store.mjs')
   const options = { dshHome, account: '100', owner: '200', fullConfig: config, now: clock }
   const life = createLifeStore(options)
@@ -78,7 +78,7 @@ try {
     ...process.env,
     USERPROFILE: dir,
     HOME: dir,
-    DSH_HOME: dshHome,
+    WHALE_HOME: dshHome,
     BILI_WHALE_CONFIG: path.join(dir, 'fixture-config.json'),
   }
   delete env.WHALE_ACTIVITY_DEADLINE

@@ -81,7 +81,7 @@ try {
     fileURLToPath(new URL('../tools/bili.mjs', import.meta.url)), 'life', 'diary-status',
   ], {
     encoding: 'utf8', timeout: 20_000, windowsHide: true,
-    env: { ...process.env, HOME: home, USERPROFILE: home, DSH_HOME: home, BILI_WHALE_CONFIG: configFile },
+    env: { ...process.env, HOME: home, USERPROFILE: home, WHALE_HOME: home, BILI_WHALE_CONFIG: configFile },
   })
   assert.equal(cli.status, 0, cli.stderr || String(cli.error ?? ''))
   const status = JSON.parse(cli.stdout)

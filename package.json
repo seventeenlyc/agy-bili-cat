@@ -13,7 +13,7 @@
   "scripts": {
     "install:agy": "node scripts/install-local.mjs",
     "check:release": "node --unhandled-rejections=strict scripts/check-release.mjs",
-    "verify:offline": "node --unhandled-rejections=strict scripts/verify-core-smoke.mjs && node --unhandled-rejections=strict scripts/verify-diary-quota.mjs && node --unhandled-rejections=strict scripts/verify-affect-topics.mjs && node --unhandled-rejections=strict scripts/verify-social-dynamic.mjs && node --unhandled-rejections=strict scripts/verify-formation-heal.mjs && node --unhandled-rejections=strict scripts/verify-p2-prs.mjs && node --unhandled-rejections=strict scripts/verify-agy-host.mjs"
+    "verify:offline": "node --unhandled-rejections=strict scripts/verify-core-smoke.mjs && node --unhandled-rejections=strict scripts/verify-diary-quota.mjs && node --unhandled-rejections=strict scripts/verify-affect-topics.mjs && node --unhandled-rejections=strict scripts/verify-social-dynamic.mjs && node --unhandled-rejections=strict scripts/verify-formation-heal.mjs && node --unhandled-rejections=strict scripts/verify-p2-prs.mjs && node --unhandled-rejections=strict scripts/verify-agy-host.mjs && node --unhandled-rejections=strict scripts/verify-llm-provider.mjs && node --unhandled-rejections=strict scripts/verify-agent-mcp.mjs && node --unhandled-rejections=strict scripts/verify-p6.mjs"
   },
   "files": [
     "plugin.json",

@@ -335,15 +335,18 @@ try {
     handler: (req, res) => {
       setTimeout(() => {
         res.writeHead(201, { 'Content-Type': 'application/json; charset=utf-8' })
-        res.end(JSON.stringify({ ok: true, asyncCallback: true }))
+        const url = new URL(req.url, 'http://localhost')
+        res.end(JSON.stringify({ ok: true, asyncCallback: true, method: req.method, value: url.searchParams.get('value') }))
       }, 30)
     },
   })
-  const asyncOut = await fakeApp.invoke('GET', '/test/async-callback', {})
+  assert.equal(fakeApp.routes.get('/test/async-callback').has('GET'), false)
+  const readPath = '/api/whale/read/test/async-callback'
+  const asyncOut = await fakeApp.invoke('POST', readPath, { value: '中文 & 1' })
   assert.equal(asyncOut.status, 201)
-  assert.equal(JSON.parse(asyncOut.body).asyncCallback, true)
+  assert.deepEqual(JSON.parse(asyncOut.body), { ok: true, asyncCallback: true, method: 'GET', value: '中文 & 1' })
   asyncRouteDisposer()
-  const afterDisposeOut = await fakeApp.invoke('GET', '/test/async-callback', {})
+  const afterDisposeOut = await fakeApp.invoke('POST', readPath, {})
   assert.equal(afterDisposeOut.status, 404)
 
   const pluginApp = makeFakeApp()
@@ -356,7 +359,7 @@ try {
   })
   plugin.apply(pluginHost.ctx)
 
-  const statusResp = await pluginApp.invoke('GET', '/dsh-bili/api/status', {})
+  const statusResp = await pluginApp.invoke('POST', '/api/whale/read/dsh-bili/api/status', {})
   assert.equal(statusResp.status, 200)
   const statusJson = JSON.parse(statusResp.body)
   assert.equal(statusJson.ok, true)
@@ -370,13 +373,13 @@ try {
   assert.equal(settingsJson.config.quota.shareDaily, 2)
 
   // Callback-style route inside real lib/index.js (/dsh-bili/api/deps runs execNode callback)
-  const depsResp = await pluginApp.invoke('GET', '/dsh-bili/api/deps', {})
+  const depsResp = await pluginApp.invoke('POST', '/api/whale/read/dsh-bili/api/deps', {})
   assert.equal(depsResp.status, 200)
   const depsJson = JSON.parse(depsResp.body)
   assert.ok(Array.isArray(depsJson.items), 'callback-style /dsh-bili/api/deps must resolve after res.end()')
 
   pluginHost.dispose()
-  const afterPluginDispose = await pluginApp.invoke('GET', '/dsh-bili/api/status', {})
+  const afterPluginDispose = await pluginApp.invoke('POST', '/api/whale/read/dsh-bili/api/status', {})
   assert.equal(afterPluginDispose.status, 404)
   console.log('PASS 5: webServer 异步回调路由、lib/index.js 全量挂载与 effect/dispose 清理通过')
 

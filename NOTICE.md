@@ -10,6 +10,7 @@
 | **bilibili-API-collect** | `tools/docs/` 里的接口文档整理自该项目（社区维护的 B 站接口文档） | 遵循其原项目许可；仅作接口说明用，**不随本项目分发**时请以原仓库为准 |
 | **ffmpeg** | 抽帧 / 看画面（`tools/lib/ffmpeg.mjs` 只是**定位并调用**它） | **LGPL v2.1+**（若用 GPL 构建则为 GPL）。本项目**不打包** ffmpeg：请自行安装，或使用发布页附带的 LGPL 构建（附其 LICENSE 与源码链接：https://ffmpeg.org）|
 | **Node.js** | 运行环境 | MIT |
+| **React / React DOM 18.3.1** | Antigravity 侧栏使用 npm 官方发行包的 UMD 生产版本 | MIT（[vendor/react/LICENSE](vendor/react/LICENSE)） |
 
 ## 免责
 

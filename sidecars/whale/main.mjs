@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { WHALE_HOME } from '../../tools/lib/paths.mjs'
 import { createAgentApi } from '../../lib/agentapi.js'
 import { createAgyHost } from '../../lib/agy-host.js'
+import { createLlmProvider } from '../../lib/llm-provider.js'
 import plugin from '../../lib/index.js'
 
 const { SidecarApp, Response } = await import('sidecar_sdk')
@@ -37,6 +38,7 @@ const agentApi = createAgentApi({
   projectId: process.env.ANTIGRAVITY_PROJECT_ID || '',
 })
 const host = createAgyHost({
+  ...createLlmProvider(),
   app,
   agentApi,
   whaleHome: WHALE_HOME,

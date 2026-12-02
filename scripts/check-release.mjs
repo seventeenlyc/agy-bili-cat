@@ -141,8 +141,19 @@ try {
   }
 
   const errors = []
-  for (const required of ['package.json', 'plugin.json', 'assets/logo.svg', 'sidecars/whale/sidecar.json', 'sidecars/whale/main.mjs', 'lib', 'tools', 'lib/index.js', 'tools/bili.mjs']) {
-    if (!fs.existsSync(path.join(root, required))) errors.push('缺少必需条目：' + required)
+  const requiredFiles = [
+    'package.json', 'plugin.json', 'assets/logo.svg',
+    'sidecars/whale/sidecar.json', 'sidecars/whale/main.mjs', 'sidecars/whale/index.html', 'sidecars/whale/styles.css',
+    'mcp_config.json', 'mcp/bili-mcp.mjs', 'skills/bili-whale/SKILL.md', 'behavior/BEHAVIOR.md',
+    'vendor/react/react.production.min.js', 'vendor/react/react-dom.production.min.js', 'vendor/react/LICENSE',
+    'lib/index.js', 'tools/bili.mjs',
+  ]
+  for (const required of requiredFiles) {
+    if (!isFile(path.join(root, required))) errors.push('缺少必需文件：' + required)
+    else if (required.endsWith('.json')) {
+      try { JSON.parse(fs.readFileSync(path.join(root, required), 'utf8')) }
+      catch { errors.push('JSON 无效：' + required) }
+    }
   }
   const files = ['lib', 'tools', 'mcp', 'sidecars']
     .filter(dir => isDirectory(path.join(root, dir)))

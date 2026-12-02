@@ -4,6 +4,7 @@ import { compareExpressions } from '../lib/expression-eval.mjs'
 import { NODE_EXE } from '../lib/nodebin.mjs'
 import { DSH_HOME } from '../lib/paths.mjs'
 import { migrateLegacy } from '../lib/life-migration.mjs'
+import { importDsh } from '../lib/import-dsh.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -28,7 +29,14 @@ async function bindLegacyCli(store,name,rest){
   return {bound:{file,visibility},bindings}
 }
 try{
-  if(cmd==='pause'||cmd==='resume')json(await store.pause(cmd==='pause'))
+  if(cmd==='import-dsh'){
+    const flags=argv.slice(1)
+    const dry=flags[0]==='--dry'
+    const position=dry?1:0
+    if(flags.length!==position&&(flags.length!==position+2||flags[position]!=='--from'||!path.isAbsolute(flags[position+1])))throw Error('用法：life import-dsh [--dry] [--from <旧 DSH 绝对路径>]')
+    json(importDsh({source:flags[position+1],dry}))
+  }
+  else if(cmd==='pause'||cmd==='resume')json(await store.pause(cmd==='pause'))
   else if(cmd==='session-audit')json(sessionAudit(DSH_HOME,config()))
   else if(cmd==='cleanup-sessions'){
     const args=[arg,...rest],i=args.indexOf('--keep');json(cleanupSessions(DSH_HOME,config(),{keep:i<0?3:Number(args[i+1]),apply:args.includes('--apply')}))

@@ -12,7 +12,7 @@ const map = {
   behavior: ['commands/behavior.mjs', '场景规范 list / read <章节> / reload'],
   stickers: ['commands/stickers.mjs', '表情包目录 list [offset] / get <ID或情绪名>'],
   corpus: ['commands/corpus.mjs', '语料导入、审核队列、按目的取参考与离线划分'],
-  life: ['commands/life.mjs', 'pause / resume；记忆、偏好提案、线程、草稿、归档与自主活动'],
+  life: ['commands/life.mjs', 'pause / resume / import-dsh；记忆、偏好提案、线程、草稿、归档与自主活动'],
   expression: ['commands/life.mjs', 'expression-plan / prepare / revise / finalize / discard'],
   traffic: ['commands/traffic.mjs', '请求保护状态 / 人工核查后恢复'],
   // —— 读（不需要写操作，安全） ——

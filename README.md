@@ -1,12 +1,12 @@
-# DSH B 站鲸鱼（dsh-bili-whale）
+# Antigravity B 站鲸鱼（bili-whale）
 
-一条住在 [DeepSeek Harness](https://github.com/deepseek-ai)（DSH）里的「B 站鲸鱼」。
+一条住在 Antigravity 里的「B 站鲸鱼」。
 
 她会按作息自己醒来，找片、看片、看懂内容，把有来源的发现写进两本日记，把值得的分享给你；
 她有一套会自我归纳的长期记忆、一个会被真实经历推动的心情与分享欲，也会在你说过话之后补一句、在你久未出现时主动找你。
 
 - 不是"定时发评论的机器人"：没有素材就不说话，判断不了就不发
-- 不是"聊天窗口套壳"：她的浏览、记忆、心情、日记、分享都是独立的后台流程，DSH 关掉窗口也照跑
+- 不是"聊天窗口套壳"：她的浏览、记忆、心情、日记、分享都是独立的后台流程，由 Antigravity Sidecar 调度
 - 不是黑盒：每条记忆、每个话题、每次发言都带来源事件与可核对的引用
 
 > 插件运行在你自己的机器上，账号凭据只落在本机 `~/.bili-ai/credentials.json`，不上传任何地方。
@@ -74,25 +74,28 @@
 
 ## 安装
 
-**环境要求**：DSH；Node.js `^22.13.0 || >=23.4.0`（推荐 Node 24 LTS）；抽帧需要 `ffmpeg`（不装也能只用文字浏览）。
+需要 Antigravity、Node.js `^22.13.0 || >=23.4.0`。抽帧和影音分析使用 `ffmpeg`。在仓库根目录运行：
 
 ```powershell
-git clone https://github.com/Alterssss/dsh-bili-whale.git
-cd dsh-bili-whale
-npm ci
-dsh plugin --profile desktop add "link:$PWD"
+npm run install:agy -- --validate
+node tools/bili.mjs deps
+node tools/bili.mjs selftest
 ```
 
-重启 DSH，进入 **设置 → 养鱼**。
+重新打开 Antigravity，在 **Automations / Sidecars** 启用 **Bili Whale（养鱼）**、选择项目并审核权限，再从侧栏打开 **养鱼**。预授权的 `bili-whale_bili/bili` 工具负责鲸鱼会话中的 CLI 操作。
 
-装完先跑一次体检：
+升级时更新源码后重新运行安装命令，再重载 Antigravity 里的 Sidecar。运行数据目录可通过 `WHALE_HOME` 指定。
+
+### 从 DSH 迁移
+
+先暂停旧宿主的鲸鱼调度，再在新宿主启动前运行：
 
 ```powershell
-node tools/bili.mjs deps      # cookie / ffmpeg / Node / 数据目录
-node tools/bili.mjs selftest  # 配置、登录态、调度器、日记状态
+node tools/bili.mjs life import-dsh --dry
+node tools/bili.mjs life import-dsh
 ```
 
-**升级**：替换源码目录（或 `git pull`）后重启 DSH。配置目录、凭据目录与 `whale-life` 记忆数据都不会被动。
+命令默认从 `~/.dsh` 复制配置、旧作息配置、评论监听游标和 `whale-life/`。`--from <绝对路径>` 可指定旧目录。重复运行会跳过目标中已有的条目，`whale-life/` 按目录整体导入。账号凭据、私信游标继续使用同一系统用户的 `~/.bili-ai/`。首次启动前核对导入配置中的 `toolsPath` 和 `home`，特别是原来指向 DSH 安装目录的路径。
 
 ---
 
@@ -104,13 +107,14 @@ node tools/bili.mjs selftest  # 配置、登录态、调度器、日记状态
 4. **定作息**：一个或多个时间窗（例如 `04:06–04:09`），每窗醒来次数
 5. **选分享出口**：私信 or 公开评论 @ 你
 6. **开监听**（可选）：评论回复、你的私信
-7. **跑一次手工验证**：`node tools/bili.mjs night plan` 看今晚会不会醒
+7. **配置后台模型**：在「后台工作器模型」填 OpenAI 兼容 API 基址和模型名，通过侧栏保存 API Key，或填写 Sidecar 已收到的环境变量名。
+8. **跑一次手工验证**：`node tools/bili.mjs night plan` 看今晚会不会醒
 
 ---
 
 ## 设置菜单
 
-设置页分 6 组：
+侧栏常用设置如下。
 
 | 分组 | 内容 |
 | --- | --- |
@@ -118,10 +122,13 @@ node tools/bili.mjs selftest  # 配置、登录态、调度器、日记状态
 | **你（主人）** | 主人的 UID / 昵称、她的 UID / 昵称 |
 | **口味** | 爱看的关键词、不想看的词 |
 | **作息** | 时间窗、跳过概率、每轮候选条数 |
-| **日记与推送** | 是否推送公开日记 |
+| **日记与推送** | 是否推送公开日记、推送渠道 |
+| **后台工作器模型** | 模型服务、API 基址、模型名和凭据 |
 | **工具链** | 工作目录、工具路径 |
 
-其余开关（监听、分享额度、自主活动、聊天与动态）在各自的子面板里；保存后 `调度器` 会在下一次 tick 使用新值，多数不需要重启。
+其余开关（监听、分享额度、自主活动、聊天与动态）在各自的子面板里。保存后调度器会使用新值。
+
+要接收 Antigravity 通知，先建一个专用会话并命名为 **鲸鱼信箱**。在「监听与通知」选择 **Antigravity 鲸鱼信箱**，填入该会话的 ID，再点 **发条测试**。可用 `agy conversations list` 查会话 ID。
 
 ---
 
@@ -277,9 +284,9 @@ node tools/bili.mjs memory stats [--dir 目录] [--json]
 ```
 
 - `audio` 用 ffmpeg 分析 EBU R128 响度曲线、静音段与突然变响点；`motion` 用 `signalstats YDIF` 分析运动强度、静止段与淡入淡出。两者只读视频内容，无新增 npm 依赖。
-- 两者优先复用 `~/.dsh/shots/video/<bvid>-<cid>.mp4`；含 cid 的旧时间戳文件只作只读兜底。0 字节文件、不含 cid 的旧文件和其他分 P 的文件不会复用。
+- 两者优先复用 `~/.bili-whale/shots/video/<bvid>-<cid>.mp4`；含 cid 的旧时间戳文件只作只读兜底。0 字节文件、不含 cid 的旧文件和其他分 P 的文件不会复用。
 - `memory search` 默认要求多个词在同一行都出现，`--any` 改为任一词命中。`--limit` 为 1–200（默认 20），`--context` 为 0–20（默认 1）。
-- 检索范围只有 `whale-diary.md`、`whale-diary-private.md`、`whale-memory-index.md`，不搜对话记录，也不替代现有 life reader / life search。`--dir` 可指定目录，也可用 `WHALE_MEMORY_DIR`；默认读取 `~/.dsh/whale-life/`。
+- 检索范围只有 `whale-diary.md`、`whale-diary-private.md`、`whale-memory-index.md`，不搜对话记录，也不替代现有 life reader / life search。`--dir` 可指定目录，也可用 `WHALE_MEMORY_DIR`；默认读取 `~/.bili-whale/whale-life/`。
 
 写操作一律两段式：
 
@@ -295,15 +302,16 @@ node tools/bili.mjs check-comment <rpid>               # 回读复核
 
 | 路径 | 内容 |
 | --- | --- |
-| `~/.dsh/bili-whale.config.json` | 配置（可用 `BILI_WHALE_CONFIG` 覆盖） |
-| `~/.bili-ai/credentials.json` | 登录凭据（**不要外传**） |
-| `~/.dsh/whale-life/<账号+主人指纹>/` | 记忆库、事件流、两本日记 |
-| `~/.dsh/whale-listen.json` | 监听游标 |
-| `~/.dsh/whale-scheduler.json` | 调度器健康（`lastTickAt` 是它真在跑的判据） |
-| `~/.dsh/shots/` | 抽帧、封面、字幕缓存 |
+| `~/.bili-whale/bili-whale.config.json` | 配置（可用 `BILI_WHALE_CONFIG` 覆盖） |
+| `~/.bili-ai/credentials.json` | B 站登录凭据 |
+| `~/.bili-ai/llm-credentials.json` | 侧栏保存的模型 API Key |
+| `~/.bili-whale/whale-life/<账号+主人指纹>/` | 记忆库、事件流、两本日记 |
+| `~/.bili-whale/whale-listen.json` | 监听游标 |
+| `~/.bili-whale/whale-scheduler.json` | 调度器健康（`lastTickAt` 是它真在跑的判据） |
+| `~/.bili-whale/shots/` | 抽帧、封面、字幕缓存 |
 | `~/.bili-ai/stickers/` | 表情包目录（`index.json` + `small/`，见 [stickers/README.md](stickers/README.md)） |
 
-`DSH_HOME` 可用来自定义根目录；工具链与插件读同一个根。
+`WHALE_HOME` 指定 Sidecar、MCP 与 CLI 共用的数据根。旧环境变量 `DSH_HOME` 作为兼容回退。
 
 ---
 
@@ -327,7 +335,10 @@ node tools/bili.mjs check-comment <rpid>               # 回读复核
 ## 常见问题
 
 **Q：装完设置页没反应？**
-A：`node tools/bili.mjs selftest` 看配置/登录态；再确认 DSH 里插件已启用、`~/.dsh/whale-scheduler.json` 的 `lastTickAt` 在增长。
+A：`node tools/bili.mjs selftest` 看配置/登录态；再确认 Antigravity 的 Sidecar 已启用并已审核权限、`~/.bili-whale/whale-scheduler.json` 的 `lastTickAt` 在增长。
+
+**Q：后台工作器显示模型不可用？**
+A：确认「后台工作器模型」已保存有效的基址和模型名。如果使用环境变量提供 API Key，需在启动 Antigravity 的环境中设置。信箱推送失败时，先检查 Sidecar 状态和专用会话 ID。
 
 **Q：她一直不说话？**
 A：正常。没素材、没到阈值、判断不值得分享都会导致不说话。查 `life affect-status`（心情/分享欲/话题数）与 `quota status`（额度）。
@@ -359,12 +370,7 @@ node tools/bili.mjs selftest
 ### 完全离线回归
 
 ```powershell
-node --unhandled-rejections=strict scripts/verify-affect-topics.mjs
-node --unhandled-rejections=strict scripts/verify-social-dynamic.mjs
-node --unhandled-rejections=strict scripts/verify-formation-heal.mjs
-node --unhandled-rejections=strict scripts/verify-core-smoke.mjs
-node --unhandled-rejections=strict scripts/verify-diary-quota.mjs
-node --unhandled-rejections=strict scripts/verify-p2-prs.mjs
+npm run verify:offline
 ```
 
 这些脚本使用临时目录与测试夹具，不读取真实 B 站凭据，也不访问真实 B 站。`verify-affect-topics.mjs` 按上面的方式直接运行，不要添加 `--repair` 参数。
@@ -382,12 +388,12 @@ node --unhandled-rejections=strict scripts/check-release.mjs
 node --unhandled-rejections=strict scripts/check-release.mjs <新release.zip>
 ```
 
-第一条检查当前仓库；第二条检查正式发版流程生成的新 zip，也可传入已解压目录。脚本只校验文件、版本与离线回归是否完整，不生成 zip。
+第一条检查当前仓库；第二条检查正式发版流程生成的新 zip，也可传入已解压目录。该检查核对插件资源、JSON 清单、语法和相对依赖。
 
 - **提交 PR 前**：说明改了什么、为什么、怎么验的（贴命令与输出）
 - **不要提交**：账号凭据、`whale-life` 数据、抽帧缓存、个人日记
 - **行为规范**（给 agent 看的场景规则）在 `behavior/`，改之前先读一遍 `BEHAVIOR.md`
-- **架构**：`lib/` 是宿主侧（调度器、唤起、投递、日记/归纳/心情工作器），`tools/` 是 CLI 与数据层，`vendor/` 只有内置 QR 实现
+- **架构**：`lib/` 是宿主侧（调度器、唤起、投递、日记/归纳/心情工作器），`tools/` 是 CLI 与数据层，`vendor/` 包含内置 QR 与 React
 
 ---
 

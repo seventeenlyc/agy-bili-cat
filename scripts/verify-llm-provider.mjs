@@ -95,7 +95,7 @@ try {
   }
   await writeFile(configPath, JSON.stringify(full))
   Object.assign(process.env, {
-    HOME: userHome, USERPROFILE: userHome, WHALE_HOME: whaleHome, DSH_HOME: whaleHome,
+    HOME: userHome, USERPROFILE: userHome, WHALE_HOME: whaleHome,
     BILI_WHALE_CONFIG: configPath, WHALE_NODE: process.execPath, WHALE_TEST_LLM_KEY: envKey,
   })
   server.listen(0, '127.0.0.1')

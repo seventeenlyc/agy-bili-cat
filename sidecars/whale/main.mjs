@@ -8,6 +8,8 @@ import { createLlmProvider } from '../../lib/llm-provider.js'
 import plugin from '../../lib/index.js'
 import { readSchedulerHealth } from '../../lib/scheduler-health.js'
 import { isPending } from '../../tools/lib/night-plan.mjs'
+import { config } from '../../tools/lib/config.mjs'
+import { startAgyMailbox } from '../../lib/agy-mailbox.js'
 
 const { SidecarApp, Response } = await import('sidecar_sdk')
 
@@ -59,6 +61,13 @@ const host = createAgyHost({
 
 plugin.apply(host.ctx)
 
+let closeMailbox
+try {
+  closeMailbox = await startAgyMailbox({ agentApi, readSettings: () => config({ fresh: true }).notify })
+} catch (error) {
+  console.warn('[bili-whale] 鲸鱼信箱服务无法启动：' + (error.code ?? error.name))
+}
+
 const javascript = 'application/javascript; charset=utf-8'
 for (const [url, file, contentType] of [
   ['/', join(HERE, 'index.html'), 'text/html; charset=utf-8'],
@@ -102,7 +111,7 @@ for (const sig of ['SIGINT', 'SIGTERM']) {
     try {
       host.dispose()
     } catch {}
-    void Promise.resolve(app.close()).finally(() => process.exit(0))
+    void Promise.allSettled([app.close(), closeMailbox?.()]).finally(() => process.exit(0))
   })
 }
 

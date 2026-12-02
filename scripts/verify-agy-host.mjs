@@ -170,7 +170,6 @@ try {
   process.env.HOME = fakeHome
   process.env.USERPROFILE = fakeHome
   process.env.WHALE_HOME = whaleHome
-  process.env.DSH_HOME = whaleHome
   process.env.BILI_WHALE_CONFIG = cfgFile
   process.env.WHALE_NODE = process.execPath
   process.env.ANTIGRAVITY_AGENTAPI_EXE = fakeExe

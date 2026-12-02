@@ -67,7 +67,7 @@ globalThis.fetch=async input=>{
   fs.writeFileSync(path.join(dir,'.bili-ai','credentials.json'),JSON.stringify({sessdata:'fixture',bili_jct:'fixture'}))
   function cli(file,args,extra={}) {
     const result=spawnSync(process.execPath,['--unhandled-rejections=strict','--import',pathToFileURL(mock).href,path.join(root,'tools/commands',file+'.mjs'),...args],
-      {encoding:'utf8',timeout:40000,env:{...process.env,USERPROFILE:dir,HOME:dir,DSH_HOME:dir,BILI_TRAFFIC_TEST:'1',NODE_TEST_CONTEXT:'fixture',...extra}})
+      {encoding:'utf8',timeout:40000,env:{...process.env,USERPROFILE:dir,HOME:dir,WHALE_HOME:dir,BILI_TRAFFIC_TEST:'1',NODE_TEST_CONTEXT:'fixture',...extra}})
     if(result.error)throw result.error
     return {code:result.status,output:result.stdout+result.stderr}
   }

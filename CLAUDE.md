@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 项目概述
 
-**dsh-bili-whale** 是一个 DSH（DeepSeek Harness）插件，模拟一条 B 站账号的"鲸鱼"，具备持续浏览、动态记忆、自我归纳、心情与分享欲的独立后台流程。核心特点：
+**bili-whale** 是一个 Antigravity 插件，模拟一条 B 站账号的"鲸鱼"，具备持续浏览、动态记忆、自我归纳、心情与分享欲的独立后台流程。核心特点：
 - **数据完全本地**：账号凭据存储在 `~/.bili-ai/credentials.json`，不外传
 - **有证据的记忆**：每条记忆和行为都带来源事件与可核查引用
 - **模块化架构**：宿主侧（lib/）处理调度和设置，工具侧（tools/）处理 API 和数据层
@@ -13,7 +13,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - **Node.js**：`^22.13.0 || >=23.4.0`（推荐 Node 24 LTS）
 - **ffmpeg**（可选）：用于视频抽帧、音频分析和运动检测
-- **安装**：`npm ci`（使用 package-lock.json 锁定版本）
+- **安装**：在仓库根目录运行 `npm run install:agy -- --validate`。在 Antigravity 的 Automations / Sidecars 启用养鱼、选择项目并审核 MCP 授权。
 
 ### 快速自检
 
@@ -27,7 +27,7 @@ node tools/bili.mjs selftest    # 检查配置、登录态、调度器、日记�
 ### 文件结构
 
 ```
-lib/                      # 宿主侧（DSH 插件）
+lib/                      # 宿主侧（Antigravity Sidecar）
   ├─ index.js            # 插件入口、设置页路由、依赖体检
   ├─ client.js           # 前端：设置页表单 UI
   ├─ scheduler.js        # 生物钟：按作息自动醒来、触发任务
@@ -59,7 +59,7 @@ scripts/verify-*.mjs      # 完全离线的单元测试
 
 1. **凭据与配置分离**
    - 凭据：`~/.bili-ai/credentials.json`（B 站 cookie，单独存储，不回显）
-   - 配置：`~/.dsh/bili-whale.config.json`（用户偏好、时间窗、选片参数等）
+   - 配置：`~/.bili-whale/bili-whale.config.json`（用户偏好、时间窗、选片参数等）
 
 2. **后台工作器（lib/ 中的 *-worker.js）**
    - `diary-worker.js`：从事件流生成两本日记（公开与私人）
@@ -70,7 +70,7 @@ scripts/verify-*.mjs      # 完全离线的单元测试
 3. **生物钟与调度（scheduler.js）**
    - 按配置的时间窗随机醒来
    - 一次典型的"夜晚"：读日记 → 选片 → 粗看 → 深读 → 记日记 → 分享
-   - 调度健康状态写入 `~/.dsh/whale-scheduler.json`（`lastTickAt` 判据）
+   - 调度健康状态写入 `~/.bili-whale/whale-scheduler.json`（`lastTickAt` 判据）
 
 ## 常用命令
 
@@ -78,12 +78,7 @@ scripts/verify-*.mjs      # 完全离线的单元测试
 
 ```bash
 # 运行完整的离线回归测试（无需 B 站凭据或网络）
-node --unhandled-rejections=strict scripts/verify-affect-topics.mjs
-node --unhandled-rejections=strict scripts/verify-social-dynamic.mjs
-node --unhandled-rejections=strict scripts/verify-formation-heal.mjs
-node --unhandled-rejections=strict scripts/verify-core-smoke.mjs
-node --unhandled-rejections=strict scripts/verify-diary-quota.mjs
-node --unhandled-rejections=strict scripts/verify-p2-prs.mjs
+npm run verify:offline
 
 # 跨版本回归（需要 ffmpeg + Node 依赖）
 node --unhandled-rejections=strict scripts/verify-79-81-85.mjs
@@ -170,15 +165,15 @@ node tools/bili.mjs night status              # 计划与实际运行
 
 ### 配置文件
 
-- `~/.dsh/bili-whale.config.json`：用户配置、偏好、时间窗（LISTEN_DEFAULTS + LIFE_DEFAULTS）
+- `~/.bili-whale/bili-whale.config.json`：用户配置、偏好、时间窗（LISTEN_DEFAULTS + LIFE_DEFAULTS）
 - `~/.bili-ai/credentials.json`：B 站 cookie 和访问令牌（**永远不回显**）
-- `~/.dsh/whale-life/<账号指纹>/`：记忆库、事件流、日记文件（`whale-diary.md` + `whale-diary-private.md`）
+- `~/.bili-whale/whale-life/<账号指纹>/`：记忆库、事件流、日记文件（`whale-diary.md` + `whale-diary-private.md`）
 
 ### 临时与缓存
 
-- `~/.dsh/whale-scheduler.json`：调度器健康检查（`lastTickAt` 是判据）
-- `~/.dsh/whale-listen.json`：监听游标（上次读到的评论/私信位置）
-- `~/.dsh/shots/video/<bvid>-<cid>.mp4`：抽帧缓存、封面、字幕
+- `~/.bili-whale/whale-scheduler.json`：调度器健康检查（`lastTickAt` 是判据）
+- `~/.bili-whale/whale-listen.json`：监听游标（上次读到的评论/私信位置）
+- `~/.bili-whale/shots/video/<bvid>-<cid>.mp4`：抽帧缓存、封面、字幕
 
 ### 代码中的常量
 
@@ -196,6 +191,10 @@ node tools/bili.mjs night status              # 计划与实际运行
 规则只是**参考与建议**，代码中的硬约束（频率、额度、时间）才是强制的。
 
 ## 迁移与版本升级
+
+### DSH 数据导入
+
+暂停旧端调度后运行 `node tools/bili.mjs life import-dsh --dry` 查看清单，再移除 `--dry` 执行复制。默认来源为 `~/.dsh`，目标使用 `WHALE_HOME` 或 `~/.bili-whale`。已有目标条目会被跳过。确认 `toolsPath` 和 `home` 适合新宿主，之后启用 Sidecar。
 
 ### 旧版本日记迁移
 
@@ -215,7 +214,7 @@ node tools/bili.mjs life diary diary-import.json
 ### 升级流程
 
 1. 替换源码目录（或 `git pull`）
-2. 重启 DSH
+2. 运行 `npm run install:agy -- --validate`，重载 Antigravity Sidecar
 3. 配置、凭据、日记数据都不会被动
 
 ## 安全与权限
@@ -238,8 +237,9 @@ node tools/bili.mjs life diary diary-import.json
 
 | 问题 | 排查命令 |
 |-----|--------|
-| 插件安装后设置页没反应 | `node tools/bili.mjs selftest` 看配置/登录态；确认 `~/.dsh/whale-scheduler.json` 的 `lastTickAt` 在增长 |
+| 插件安装后设置页没反应 | `node tools/bili.mjs selftest` 看配置/登录态；确认 `~/.bili-whale/whale-scheduler.json` 的 `lastTickAt` 在增长 |
 | "她"一直不说话 | `node tools/bili.mjs life affect-status` 看心情/分享欲/话题数；`node tools/bili.mjs quota status` 看额度 |
+| 后台模型或信箱不可用 | 检查 Sidecar 是否启用，模型基址/模型名/API Key 是否已配置，信箱会话 ID 是否有效 |
 | 二维码生成失败 | `node tools/bili.mjs deps` 会给出具体原因；已内置 QR 编码器 |
 | 评论或私信发不出去 | `node tools/bili.mjs traffic` 查看请求保护状态；遇到频率限制会自动退避 |
 | 视频不能抽帧 | 安装 ffmpeg；或在命令中加 `--no-frames`；或设置里关掉"画面通道" |

@@ -6,7 +6,7 @@
 她有一套会自我归纳的长期记忆、一个会被真实经历推动的心情与分享欲，也会在你说过话之后补一句、在你久未出现时主动找你。
 
 - 不是"定时发评论的机器人"：没有素材就不说话，判断不了就不发
-- 不是"聊天窗口套壳"：她的浏览、记忆、心情、日记、分享都是独立的后台流程，由 Antigravity Sidecar 调度
+- 浏览、记忆、心情、日记和分享由 Antigravity Sidecar 或 CLI 常驻进程调度
 - 不是黑盒：每条记忆、每个话题、每次发言都带来源事件与可核对的引用
 
 > 插件运行在你自己的机器上，账号凭据只落在本机 `~/.bili-ai/credentials.json`，不上传任何地方。
@@ -85,6 +85,34 @@ node tools/bili.mjs selftest
 重新打开 Antigravity，在 **Automations / Sidecars** 启用 **Bili Whale（养鱼）**、选择项目并审核权限，再从侧栏打开 **养鱼**。预授权的 `bili-whale_bili/bili` 工具负责鲸鱼会话中的 CLI 操作。
 
 升级时更新源码后重新运行安装命令，再重载 Antigravity 里的 Sidecar。运行数据目录可通过 `WHALE_HOME` 指定。
+
+### 在服务器使用 agy CLI
+
+在服务器用同一个系统用户安装 Node.js、`agy` 和鲸鱼。先在 SSH 终端运行一次 `agy` 完成 Google 登录，再在仓库根目录执行下列命令。[Antigravity CLI 登录说明](https://antigravity.google/docs/install?tab=cli)
+
+```bash
+npm run install:agy -- --validate
+node tools/whale-host.mjs check
+node tools/whale-host.mjs login
+```
+
+`check` 通过真实 agy 会话执行一次只读 MCP 调用。`login` 在当前终端显示 B 站二维码，请用养鱼号扫码。已有 B 站登录态的同一系统用户可以跳过扫码。交互使用时，打开 `agy` 并输入「用 bili-whale 查看鲸鱼今天的日记」，按 CLI 提示授权 `bili-whale_bili/bili`。
+
+第一次配置时，参照 `tools/templates/config.example.json` 编辑 `~/.bili-whale/bili-whale.config.json`。扫码会保存 `self`，请在它写出的配置里补全 `owner.mid`（你的 B 站 UID）、`owner.name`（昵称）和作息。使用自定义数据目录时，请在扫码、配置、运行和运维命令中使用同一个绝对路径 `WHALE_HOME`。
+
+后台归纳、日记和心情使用配置中的 `llm`，例如 `{"type":"gemini","model":"你的模型名","apiKeyEnv":"WHALE_BG_GEMINI_KEY"}`，由服务环境提供该变量。Anthropic 用 `type: "anthropic"`，OpenAI 兼容接口用 `type: "openai-compatible"` 并填写 `baseUrl`。鲸鱼浏览及回复会话使用 agy 自己的模型，可用 `WHALE_AGY_MODEL` 指定 `agy models` 列出的模型，也可用 `WHALE_AGY_BIN` 指定 agy 的完整可执行文件路径。
+
+```bash
+node tools/bili.mjs session
+node tools/bili.mjs night plan
+node tools/whale-host.mjs run
+# 在同一系统用户的另一个终端检查 lastTickAt
+node tools/whale-host.mjs status
+```
+
+`run` 前台常驻，可由 systemd 等进程管理器启动。给服务配置同一用户、正确的 HOME、包含 Node.js 和 agy 的 PATH，以及后台模型密钥。按 Ctrl+C 或发送 SIGTERM 可停止。每个数据目录只运行一个调度宿主。复用桌面数据目录前，先在 App 停用对应 Sidecar。CLI 会话 ID 单独保存在 `whale-agy-cli-sessions.json`，配置、日记、记忆沿用原来的目录。
+
+需要鲸鱼信箱时，先用同一用户运行 `agy --print='这是鲸鱼信箱，请回复 OK。' --output-format=json`，把返回的 `conversation_id` 填入 `notify.conversationId`，并设置 `notify.type` 为 `agy`。启动 `run` 后用 `node tools/bili.mjs notify --test --dry` 预览，再换成 `--go` 发送。
 
 ### 从 DSH 迁移
 

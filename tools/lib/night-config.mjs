@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
-import { DSH_HOME } from './paths.mjs'
+import { WHALE_HOME } from './paths.mjs'
 
 export const NIGHT_DEFAULTS = Object.freeze({ windows: [{ start: '20:00', end: '24:00', wakes: 1 }], skipChance: 0.3, minGapMin: 10, maxVideos: 5 })
 
@@ -42,7 +42,7 @@ function migrateToUserFile(home, whole, night) {
   }
 }
 
-export function readNightConfig(home = DSH_HOME) {
+export function readNightConfig(home = WHALE_HOME) {
   let whole = {}, user = {}, legacy = {}
   try {
     whole = JSON.parse(fs.readFileSync(configFile(home), 'utf8'))

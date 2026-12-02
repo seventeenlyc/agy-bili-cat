@@ -1,5 +1,5 @@
 import { guardedFetch as fetch } from '../lib/traffic.mjs'
-import { dshPath } from '../lib/paths.mjs'
+import { whalePath } from '../lib/paths.mjs'
 // 通知分发器 —— 她看完一轮，把摘要送到哪。
 //
 // 2026-10-18 主人重定：方式只有四种（不推送 / 桌面通知 / Webhook / 自定义命令）。
@@ -13,7 +13,7 @@ import { dshPath } from '../lib/paths.mjs'
 //   node notify.mjs "消息正文" [--title 标题] [--dry]   （--dry = 只算报文，不真发）
 //   node notify.mjs --test                              （发一条测试消息；设置页「发条测试」用它）
 //
-// 配置（~/.dsh/bili-whale.config.json 的 notify 段）：
+// 配置（~/.bili-whale/bili-whale.config.json 的 notify 段）：
 //   { "type": "none|desktop|webhook|command", "url": "", "template": "text|markdown", "cmd": "" }
 import { spawnSync } from 'node:child_process'
 import { execFileSync } from '../lib/capture.mjs'
@@ -97,7 +97,7 @@ function sendDesktop() {
     '$node = $xml.GetElementsByTagName("text")',
     '$node.Item(0).AppendChild($xml.CreateTextNode($env:DW_TITLE)) | Out-Null',
     '$node.Item(1).AppendChild($xml.CreateTextNode($env:DW_TEXT)) | Out-Null',
-    '[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier("DeepSeek Harness").Show([Windows.UI.Notifications.ToastNotification]::new($xml))',
+    '[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier("Antigravity").Show([Windows.UI.Notifications.ToastNotification]::new($xml))',
     'Remove-Item $env:DW_XML -Force -ErrorAction SilentlyContinue',
   ].join('\n')
   const script = path.join(os.tmpdir(), `dw-toast-${Date.now()}.ps1`)
@@ -190,8 +190,8 @@ try {
   } else if (type === 'stdout') {
     console.log(`[通知] ${title}\n${text}`)
   } else if (type === 'file') {
-    // 2026-10-23 修（issue #27）：日志也要跟 DSH_HOME 走 ✓
-    const p = n.path ?? dshPath('whale-notify.log')
+    // 2026-10-23 修（issue #27）：日志也要跟 WHALE_HOME 走 ✓
+    const p = n.path ?? whalePath('whale-notify.log')
     if (DRY) { console.log(`[dry] 通知文件：${p}（不写入）`); process.exit(0) }
     fs.mkdirSync(path.dirname(p), { recursive: true })
     fs.appendFileSync(p, JSON.stringify(payload) + '\n')

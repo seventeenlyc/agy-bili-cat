@@ -52,7 +52,17 @@ const pass = message => {
 
 try {
   // 只修改临时副本。业务实现、参数解析与 CLI 分发仍来自待验收仓库。
-  fs.cpSync(path.join(repositoryRoot, 'tools'), fixtureTools, { recursive: true })
+  // Node v24 on Windows crashes (0xC0000409) in fs.cpSync when source paths contain non-ASCII chars.
+  const copyTree = (src, dst) => {
+    if (fs.statSync(src).isDirectory()) {
+      fs.mkdirSync(dst, { recursive: true })
+      for (const name of fs.readdirSync(src)) copyTree(path.join(src, name), path.join(dst, name))
+    } else {
+      fs.mkdirSync(path.dirname(dst), { recursive: true })
+      fs.copyFileSync(src, dst)
+    }
+  }
+  copyTree(path.join(repositoryRoot, 'tools'), fixtureTools)
 
   write(path.join(fixtureTools, 'lib', 'bili-api.mjs'), `
 import fs from 'node:fs'

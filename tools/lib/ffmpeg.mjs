@@ -1,4 +1,3 @@
-import { HOME } from './paths.mjs'
 // ffmpeg 定位（2026-10-17 加，为开源打包做准备）
 //
 // 为什么要有这个文件：旧代码把 ffmpeg 路径写死在 bili-watch.mjs 里（作者本机剪映自带那份）。
@@ -8,7 +7,7 @@ import { HOME } from './paths.mjs'
 //   ① 环境变量 FFMPEG         —— 用户明确指定，优先级最高
 //   ② PATH 里的 ffmpeg(.exe)  —— 用户 `winget install ffmpeg` / `scoop install ffmpeg` 后就是这样
 //   ③ <仓库>/bin/ffmpeg(.exe) —— 发布时随包放的静态构建（⚠️ 只放 LGPL 变体，附 LICENSE）
-//   ④ ~/.dsh/bili-whale/bin/  —— 用户自己丢进来的那份
+//   ④ ~/.bili-whale/bin/      —— 用户自己丢进来的那份
 //   ⑤ 本机常见位置（剪映自带）—— ⚠️ 仅"本机便利"，剪映那份**不可再分发**（第三方发行版）
 //
 // 用 @ffmpegPath() 取路径（可能 null）；@requireFfmpeg() 取路径并在缺时抛友好错误。
@@ -16,7 +15,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from './capture.mjs'
-import { dshPath } from './paths.mjs'
+import { whalePath } from './paths.mjs'
 
 
 const EXE = process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg'
@@ -54,7 +53,8 @@ export function ffmpegPath() {
     process.env.FFMPEG,
     onPath(),
     path.join(ROOT, 'bin', EXE),
-    dshPath('bili-whale', 'bin', EXE),
+    whalePath('bin', EXE),
+    whalePath('bili-whale', 'bin', EXE),
     ...jianyingCopies(),
   ]
   return cands.find(exists) ?? null
@@ -67,7 +67,7 @@ export function requireFfmpeg() {
     '找不到 ffmpeg（抽帧/看画面需要它）。任选一种解决：',
     '  ① 装一个：winget install ffmpeg   （或 scoop install ffmpeg / brew install ffmpeg）',
     '  ② 用环境变量指定：set FFMPEG=D:\\path\\to\\ffmpeg.exe',
-    `  ③ 把它放到 ${path.join(ROOT, 'bin', EXE)} 或 ${dshPath('bili-whale', 'bin', EXE)}`,
+    `  ③ 把它放到 ${path.join(ROOT, 'bin', EXE)} 或 ${whalePath('bin', EXE)}`,
   ].join('\n'))
 }
 

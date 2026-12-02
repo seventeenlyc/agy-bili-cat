@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {spawnSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
-import {HOME, DSH_HOME, configPath} from '../lib/paths.mjs'
+import {HOME, WHALE_HOME, configPath} from '../lib/paths.mjs'
 import {NODE_EXE} from '../lib/nodebin.mjs'
 import {config} from '../lib/config.mjs'
 import {expressionPrompt} from '../lib/expression.mjs'
@@ -30,7 +30,7 @@ function line(mark, label, detail) {
 }
 
 const pkgVersion=(()=>{try{return JSON.parse(fs.readFileSync(new URL('../../package.json',import.meta.url),'utf8')).version??'?'}catch{return '?'}})()
-console.log('DSH B 站鲸鱼插件 '+pkgVersion+' · 启动检查')
+console.log('B 站鲸鱼插件 (agy) '+pkgVersion+' · 启动检查')
 let current
 try {
   const saved = JSON.parse(fs.readFileSync(configPath, 'utf8'))
@@ -41,9 +41,9 @@ try {
   line(current.self?.mid ? OK : NO, 'B 站账号', current.self?.mid ?? '请在「角色与账号」扫码登录')
   line(current.owner?.mid ? OK : NO, '主人 UID', current.owner?.mid ?? '请在「角色与账号」填写主人 UID')
 } catch {
-  line(NO, '配置文件', configPath + '（缺失或不合法，请检查「设置 → 养鱼」）')
+  line(NO, '配置文件', configPath + '（缺失或不合法，请检查侧栏「养鱼」设置面板）')
 }
-line(fs.existsSync(DSH_HOME) ? OK : NO, '目录 DSH_HOME', DSH_HOME)
+line(fs.existsSync(WHALE_HOME) ? OK : NO, '目录 WHALE_HOME', WHALE_HOME)
 
 try {
   const result = spawnSync(NODE_EXE, [fileURLToPath(new URL('./deps.mjs', import.meta.url)), '--json'], {
@@ -57,7 +57,7 @@ try {
     if (!item.ok && item.fix) console.log('    ' + item.fix)
   }
 } catch {
-  line(NO, '依赖体检', '无法读取结果，请检查 DSH_NODE 或运行 node tools/bili.mjs deps')
+  line(NO, '依赖体检', '无法读取结果，请检查 WHALE_NODE 或运行 node tools/bili.mjs deps')
 }
 
 if (current?.self?.mid && current.owner?.mid) {

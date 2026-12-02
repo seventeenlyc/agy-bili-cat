@@ -1,0 +1,13 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "bili-whale",
+  "displayName": "Bili Whale",
+  "version": "1.0.3",
+  "description": "B 站鲸鱼（agy 版）：按作息自主刷片、写两本日记、归纳长期记忆、维护心情与分享欲。",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "查看鲸鱼今天的日记与心情状态",
+    "检查鲸鱼插件依赖与自检状态",
+    "看看今晚的唤醒计划"
+  ]
+}

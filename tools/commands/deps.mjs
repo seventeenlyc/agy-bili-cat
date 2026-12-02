@@ -1,6 +1,5 @@
-import { HOME } from '../lib/paths.mjs'
+import { HOME, whalePath } from '../lib/paths.mjs'
 import { guardedFetch as fetch, trafficGuard } from '../lib/traffic.mjs'
-import { dshPath } from '../lib/paths.mjs'
 // 依赖体检（2026-10-17 加）：装完之后让 agent 自己跑一次，确认"能不能用"
 //
 // 用法：
@@ -50,7 +49,7 @@ items.push({
   name: 'ffmpeg（抽帧看画面）',
   ok: ff.ok,
   detail: ff.ok ? `${ff.version}\n  路径：${ff.path}` : (ff.path ? `找到了但跑不起来：${ff.version ?? ff.error}` : '没找到'),
-  fix: '① winget install ffmpeg  ② 或设环境变量 FFMPEG=路径  ③ 或放进 <仓库>/bin/ 或 ~/.dsh/bili-whale/bin/',
+  fix: '① winget install ffmpeg  ② 或设环境变量 FFMPEG=路径  ③ 或放进 <仓库>/bin/ 或 ~/.bili-whale/bin/',
 })
 
 // ③ Node 版本（按插件的 engines.node 检查）
@@ -80,10 +79,10 @@ try {
     name: 'node 运行时',
     ok: real,
     detail: real ? NODE_EXE : ('这个不是 node：' + NODE_EXE + '（会静默返回空输出）'),
-    fix: '设置环境变量 DSH_NODE 指向 node 可执行文件的绝对路径，然后重启 DSH',
+    fix: '设置环境变量 WHALE_NODE 指向 node 可执行文件的绝对路径，然后重启 Antigravity',
   })
 } catch (e) {
-  items.push({ name: 'node 运行时', ok: false, detail: '检查失败：' + String(e?.message ?? e).slice(0, 80), fix: '设置 DSH_NODE' })
+  items.push({ name: 'node 运行时', ok: false, detail: '检查失败：' + String(e?.message ?? e).slice(0, 80), fix: '设置 WHALE_NODE' })
 }
 
 items.push({ name: '数据目录可写', ok: dirOk, detail: path.join(HOME, '.bili-ai'), fix: '检查该目录权限' })
@@ -109,8 +108,8 @@ try {
 try {
   // 2026-10-23 修（issue #27，@Schumchanvi 报的）：自定义 DSH_HOME 时这里读错目录 ✗
   //   以前写死 path.join(HOME, '.dsh', ...) ✗ → 体检误报「配置里没有任何作息窗口」✗
-  const cfgPath = process.env.BILI_WHALE_CONFIG || dshPath('bili-whale.config.json')
-  const statePath = dshPath('whale-night.json')
+  const cfgPath = process.env.BILI_WHALE_CONFIG || whalePath('bili-whale.config.json')
+  const statePath = whalePath('whale-night.json')
   const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'))
   const night = cfg.night ?? {}
   const windows = Array.isArray(night.windows) ? night.windows : []
@@ -140,7 +139,7 @@ try {
     }else if(delivery.lastWake && ['dispatching','unconfirmed','failed'].includes(delivery.lastWake.status)){
       ok=false
       detail=`上次唤醒投递${delivery.lastWake.status==='failed'?'失败':'未确认'}；${delivery.unconfirmed} 条投递待核查，不能据此认定 agent 已醒`
-      fix='设置页「运行概览」查看结果；检查 DSH 会话是否运行、权限和宿主日志，不要直接重发未确认任务'
+      fix='在侧栏「养鱼」面板查看结果；检查 Antigravity 会话是否运行、权限和宿主日志，不要直接重发未确认任务'
     } else if (!st) {
       ok = false
       detail = '还没有计划文件（调度器可能刚起、或根本没起来）✗'
@@ -155,7 +154,7 @@ try {
       } else if (atMs < now - 15 * 60000) {
         ok = false
         detail = `计划 ${st.atText ?? ''} 已经过去 ${Math.abs(mins)} 分钟还没执行 → 调度器可能没在跑 ✗`
-        fix = '重启 DSH；起来后看设置页「依赖体检」里调度器那行'
+        fix = '重载插件或重启 Antigravity；起来后看侧栏「养鱼」面板的调度器状态'
       } else {
         detail = `每 60 秒 tick · 下次 ${st.atText ?? new Date(atMs).toLocaleString('zh-CN')}${mins > 0 ? `（${mins} 分钟后）` : '（马上）'} · 今日机会已用 ${woke}/${maxW}`
       }

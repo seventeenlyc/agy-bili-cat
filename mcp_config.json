@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "bili": {
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/mcp/bili-mcp.mjs"
+      ]
+    }
+  }
+}

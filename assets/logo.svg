@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none">
+  <defs>
+    <linearGradient id="whaleBody" x1="20" y1="36" x2="108" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+    <linearGradient id="whaleBelly" x1="36" y1="68" x2="88" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E0F2FE"/>
+      <stop offset="100%" stop-color="#BAE6FD"/>
+    </linearGradient>
+  </defs>
+  <!-- Water spout -->
+  <path d="M56 36 C56 26, 47 21, 41 24" stroke="#38BDF8" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M56 36 C56 24, 65 19, 72 23" stroke="#0EA5E9" stroke-width="4.5" stroke-linecap="round"/>
+  <circle cx="56" cy="20" r="2.8" fill="#7DD3FC"/>
+  <!-- Whale main body + tail -->
+  <path d="M22 68 C22 48, 40 37, 63 37 C83 37, 94 49, 98 63 C102 62, 108 56, 113 50 C115 57, 112 65, 107 69 C112 73, 115 80, 112 86 C106 81, 101 76, 97 74 C92 86, 78 94, 57 94 C34 94, 22 83, 22 68 Z" fill="url(#whaleBody)" stroke="#0369A1" stroke-width="2.5" stroke-linejoin="round"/>
+  <!-- Belly -->
+  <path d="M25 73 C27 84, 39 92, 57 92 C74 92, 86 86, 92 77 C81 79, 68 77, 56 73 C44 70, 32 70, 25 73 Z" fill="url(#whaleBelly)"/>
+  <!-- Fin -->
+  <path d="M61 73 C66 80, 68 88, 60 91 C55 88, 53 81, 55 74 Z" fill="#0284C7" stroke="#0369A1" stroke-width="2" stroke-linejoin="round"/>
+  <!-- Eye -->
+  <circle cx="38" cy="60" r="4.2" fill="#0F172A"/>
+  <circle cx="36.8" cy="58.7" r="1.4" fill="#FFFFFF"/>
+  <!-- Blush / smile -->
+  <ellipse cx="45" cy="67" rx="4" ry="2.2" fill="#F472B6" opacity="0.65"/>
+  <path d="M26 70 Q32 74 37 71" stroke="#0F172A" stroke-width="2" stroke-linecap="round" fill="none"/>
+</svg>

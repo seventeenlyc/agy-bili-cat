@@ -169,7 +169,12 @@ try {
   const imageCall = createBiliTool({ run: async () => ({
     exitCode: 0, stdout: JSON.stringify({ schema: 'bw.debrief.report/1', frames: { sheet: imageFile } }),
   }) });
-  const image = await imageCall({ argv: ['debrief', BVID] });
+  await invoke(['debrief', BVID]);
+  assert.deepEqual(invoked.at(-1), ['debrief', BVID, '--json', '--no-frames']);
+  const videoArgs = ['watch-video', BVID, '--from', '1', '--to', '3', '--refresh'];
+  assert.equal((await invoke(videoArgs)).isError, false);
+  assert.deepEqual(invoked.at(-1), videoArgs);
+  const image = await imageCall({ argv: ['debrief', BVID, '--grid', '3x3'] });
   assert.deepEqual(image.content[1], { type: 'image', mimeType: 'image/jpeg', data: '/9j/2Q==' });
   const external = path.join(privateDir, path.basename(grid));
   fs.copyFileSync(grid, external);

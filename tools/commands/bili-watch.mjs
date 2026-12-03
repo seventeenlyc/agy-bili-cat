@@ -3,20 +3,20 @@ import { HOME } from '../lib/paths.mjs'
 import { downloadVideo } from '../lib/video-download.mjs'
 import { segmentFrames } from '../lib/video-frames.mjs'
 import { watchOptions } from '../lib/watch-options.mjs'
-import { guardedFetch as fetch } from '../lib/traffic.mjs'
 import { apiGet } from '../lib/bili-api.mjs'
-// 让 agent 真"看"视频：取直链 → 下载 → ffmpeg 抽帧拼成一张九宫格 → 输出图片路径（再交给 read_image 看）
+// 默认准备 MP4 给 Antigravity 原生读取。指定网格时生成九宫格。
 //
-// 用法: node bili-watch.mjs <BV号> [列x行=3x3] [outDir]
-//   --from / --to     只抽这一段（秒数 / 12:34 / 1:02:03）
+// 用法: node bili-watch.mjs <BV号> [列x行] [outDir]
+//   --from / --to     只取这一段（秒数 / 12:34 / 1:02:03）
 //   --full-download   强制整片下载后抽帧（默认直链分段取帧，不落原片）
 //   --refresh         已有同名原片也重下（配合固定文件名 <bvid>-<cid>.mp4）
 //   --uniform         纯等间隔，不做画面变化点吸附
 //   --tile N          单格边长（240–1280，默认 720）
-//   例: node bili-watch.mjs BV1iLYm6VET3            → 3x3 九宫格
+//   例: node bili-watch.mjs BV1iLYm6VET3            → 完整 MP4
 //       node bili-watch.mjs BV1iLYm6VET3 4x4        → 16 格，看得更细
 //
-// 依赖：ffmpeg（查找顺序见 lib/ffmpeg.mjs：$FFMPEG → PATH → bin/ → ~/.dsh/bili-whale/bin → 本机剪映）
+// 裁剪片段和九宫格使用 ffmpeg，查找规则见 lib/ffmpeg.mjs。
+import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from '../lib/capture.mjs'
@@ -24,12 +24,14 @@ import { requireFfmpeg } from '../lib/ffmpeg.mjs'
 import { dshPath } from '../lib/paths.mjs'
 
 
-let FFMPEG
-try { FFMPEG = requireFfmpeg() } catch (e) { console.error(String(e.message)); process.exit(2) }
 let parsed
 try { parsed = watchOptions(process.argv.slice(2), dshPath('shots','video')) } catch(e) { console.error(e.message); process.exit(2) }
-const {bvid,grid,outDir,tile:TILE} = parsed
-if (!bvid) { console.error('用法: node bili-watch.mjs <BV号> [列x行=3x3] [outDir] [--from 8:10] [--to 10:00] [--full-download] [--refresh] [--uniform] [--tile 720]'); process.exit(2) }
+const {bvid,grid,outDir,tile:TILE,frames} = parsed
+if (!/^BV[0-9A-Za-z]{10}$/.test(bvid ?? '')) { console.error('用法: node bili-watch.mjs <BV号> [网格规格及输出目录] [--from 8:10] [--to 10:00] [--refresh]'); process.exit(2) }
+let FFMPEG
+if (frames || parsed.fromSec !== undefined || parsed.toSec !== undefined) {
+  try { FFMPEG = requireFfmpeg() } catch (e) { console.error(String(e.message)); process.exit(2) }
+}
 const [cols, rows] = grid.split('x').map(Number)
 if (!Number.isInteger(cols) || !Number.isInteger(rows) || cols < 1 || rows < 1 || cols * rows > 64) { console.error('格子格式应是 3x3 这样'); process.exit(2) }
 const N = cols * rows
@@ -42,14 +44,15 @@ const view = await apiGet(`https://api.bilibili.com/x/web-interface/view?bvid=${
 if (view.code !== 0) { console.error(`view 失败 code=${view.code} ${view.message}`); process.exit(3) }
 const { title, owner } = { ...view.data, owner: view.data.owner?.name }
 const cid = view.data.pages?.[0]?.cid ?? view.data.cid
+if (!/^\d+$/.test(String(cid ?? ''))) { console.error('视频分 P 标识无效'); process.exit(3) }
 const duration = Number(view.data.pages?.[0]?.duration ?? view.data.duration)
 if (!Number.isFinite(duration) || duration <= 0) { console.error('视频时长无效'); process.exit(3) }
 const start = parsed.fromSec ?? 0
 const end = Math.min(parsed.toSec ?? duration, duration)
 const span = end - start
 const ranged = parsed.fromSec !== undefined || parsed.toSec !== undefined
-if (ranged && span < N * 0.5) {
-  console.error('时间段为空或太短，请调整 --from / --to 或缩小格子')
+if (ranged && (span <= 0 || (frames && span < N * 0.5))) {
+  console.error('时间段为空或太短，请调整 --from / --to' + (frames ? ' 或缩小格子' : ''))
   process.exit(2)
 }
 console.log(`标题: ${title}`)
@@ -58,10 +61,54 @@ console.log(`UP: ${owner}   时长: ${duration}s   cid=${cid}`)
 // 画质实测（2026-10-14）：html5 + qn=32 会被压到 360p（返回 quality=16，界面小字全糊）；
 // 改 platform=pc + qn=80 可拿到 720p（返回 quality=64），依旧是普通 mp4 直链，不必碰 dash。
 const p = await apiGet(`https://api.bilibili.com/x/player/playurl?bvid=${bvid}&cid=${cid}&qn=80&fnval=1&platform=pc&high_quality=1`, H)
-const url = p.data?.durl?.[0]?.url
+const sources = p.data?.durl ?? []
+const url = sources[0]?.url
 if (!url) { console.error(`没拿到直链（code=${p.code} ${p.message ?? ""}）——有些视频要登录或只有 dash 流`); process.exit(4) }
 const QN = { 16: '360P', 32: '480P', 64: '720P', 80: '1080P' }
 console.log(`实际画质: ${QN[p.data.quality] ?? p.data.quality}`)
+
+if (!frames) {
+  if (sources.length !== 1 || !/^mp4/i.test(p.data.format ?? '')) {
+    console.error('当前分 P 未提供单文件 MP4，无法交给 Antigravity 原生读取。')
+    process.exit(4)
+  }
+  try {
+    const directory = path.resolve(dshPath('whale-work', 'video'))
+    fs.mkdirSync(directory, { recursive: true })
+    const media = path.join(directory, `${bvid}-${cid}.mp4`)
+    const source = sources[0]
+    const size = Number(source.size)
+    const cached = fs.lstatSync(media, { throwIfNoEntry: false })
+    if (parsed.refresh || !cached?.isFile() || cached.size === 0 || (size > 0 && cached.size !== size)) {
+      const pending = `${media}.${randomUUID()}.part`
+      try {
+        await downloadVideo(source, pending, { headers: { 'user-agent': UA, referer: H.referer } })
+        fs.renameSync(pending, media)
+      } finally {
+        fs.rmSync(pending, { force: true })
+      }
+    }
+    let video = media
+    if (start > 0 || end < duration) {
+      video = path.join(directory, `${bvid}-${cid}-${start}-${end}.mp4`)
+      const pending = `${video}.${randomUUID()}.mp4`
+      try {
+        execFileSync(FFMPEG, ['-loglevel', 'error', '-i', media, '-ss', String(start), '-t', String(span),
+          '-c:v', 'libx264', '-c:a', 'aac', '-movflags', '+faststart', pending])
+        fs.renameSync(pending, video)
+      } finally {
+        fs.rmSync(pending, { force: true })
+      }
+    }
+    console.log(`视频范围: P1，原视频 ${start}–${end} 秒
+VIDEO: ${video}`)
+    console.log('请用 Antigravity 原生 read_file 打开 VIDEO 路径，读取 MP4 的画面和音轨。')
+  } catch (error) {
+    console.error('无法准备 MP4：' + error.message)
+    process.exit(5)
+  }
+  process.exit(0)
+}
 
 fs.mkdirSync(outDir, { recursive: true })
 const stamp = new Date().toISOString().replace(/[:.]/g, '-')

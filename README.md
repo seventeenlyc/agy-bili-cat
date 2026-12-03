@@ -10,7 +10,7 @@
 
 ---
 
-她会按自己的作息醒来，挑视频、读字幕、抽帧看画面，把有来源的发现写进两本日记，把真正值得的内容分享给你；
+她会按自己的作息醒来，挑视频、读字幕、用 Gemini 直接理解视频画面和音轨，把有来源的发现写进两本日记，把真正值得的内容分享给你；
 她有一套会自我归纳的长期记忆、一套会被真实经历推动的心情与分享欲，也会在你聊过之后补上一句、在你久未出现时主动敲你。
 
 - **不是「定时发评论的机器人」**：没有素材就不说话，判断不了就不发
@@ -51,9 +51,9 @@
 | --- | --- |
 | 选题 | `feed` / `discover` 按你配置的口味捞候选，排除看过的、评论过的、不喜欢的 |
 | 读文字 | `subtitles` 拉官方字幕（WBI 签名、带时间戳、支持多分 P 采样）、`comments` 读热评 |
-| 真看画面 | `watch-video` 取直链 → 下载 → `ffmpeg` 抽帧 → 九宫格 → 交给模型看图 |
+| 原生视频理解 | `watch-video <BV>` 下载第一分 P 的 MP4，Gemini 通过 Antigravity 的 `read_file` 读取画面和音轨 |
 | 听与动 | `audio` 分析 EBU R128 响度曲线与变响点，`motion` 分析画面运动强度与静止段 |
-| 一条龙深读 | `debrief` 封面 + 简介 + 字幕 + 弹幕热区 + 热评 + 抽帧，一次拿全 |
+| 视频深读 | `debrief --no-frames` 收集封面、简介、字幕、弹幕热区和热评，选中的视频再调用 `watch-video` |
 | 找片流水线 | `round` / `batch-debrief` + `tools/local/` 下的选片、并发深读、标签统计与相关推荐 |
 
 ### 她会记
@@ -86,7 +86,7 @@
 
 ## 安装与启用
 
-**环境要求**：Antigravity；Node.js `^22.13.0 || >=23.4.0`（推荐 Node 24 LTS）；视频抽帧与影音分析需要 `ffmpeg`（不装也可纯文字浏览）。
+**环境要求**：Antigravity；Node.js `^22.13.0 || >=23.4.0`（推荐 Node 24 LTS）；完整 MP4 可直接读取。裁剪片段、手动生成九宫格或单独分析影音时需要 `ffmpeg`。
 
 ```powershell
 git clone https://github.com/seventeenlyc/agy-bili-whale.git
@@ -203,7 +203,7 @@ node tools/bili.mjs life import-dsh
   → 读两本日记（记得昨天想过什么）
   → 选题（按口味权重与新鲜度）
   → 粗看候选：字幕 / 简介 / 热评
-  → 挑 2–3 条深读：抽帧九宫格看画面
+  → 挑 2–3 条深读：用 Gemini 直接理解 MP4 的画面和音轨
   → 后台日记工作器写下今天的日记（公开 + 私人各一段）
   → 遇到真值得的：按规则发出（评论 / 私信 / 动态）
   → 通过小猫信箱或其他渠道向你报备
@@ -372,7 +372,8 @@ node tools/bili.mjs check-comment <rpid>               # 回读复核
 | `~/.bili-whale/whale-scheduler.json` | 调度器健康心跳（`lastTickAt`） |
 | `~/.bili-whale/whale-agy-sessions.json` | Antigravity 桌面 Sidecar 会话映射表 |
 | `~/.bili-whale/whale-agy-cli-sessions.json` | Antigravity CLI 常驻宿主会话映射表 |
-| `~/.bili-whale/shots/` | 抽帧九宫格、封面、字幕缓存 |
+| `~/.bili-whale/shots/` | 封面、字幕及手动抽帧缓存 |
+| `~/.bili-whale/whale-work/video/` | 原生视频理解所用的 MP4 缓存 |
 
 `WHALE_HOME` 控制 Sidecar、MCP 与 CLI 共用的数据根目录；旧环境变量 `DSH_HOME` 保留作兼容回退。
 
@@ -407,8 +408,9 @@ A：检查「后台工作器模型」中协议、基址与模型名是否已保�
 **Q：她怎么一直不说话？**  
 A：属于正常克制行为。没有合适素材、分享欲未达阈值或当日额度已满都不会硬发。可查 `node tools/bili.mjs life affect-status` 与 `node tools/bili.mjs quota status`。
 
-**Q：想让她只看文字不抽帧？**  
-A：在设置里关闭画面通道，或在命令里加 `--no-frames`；视频抽帧与影音分析依赖 `ffmpeg`。
+**Q：怎样只读取文字材料？**
+
+A：用 `debrief <BV> --no-frames` 即可获取简介、字幕、弹幕和热评。指定 `watch-video <BV> 3x3` 可手动生成九宫格。
 
 **Q：怎么让她发表情包？**  
 A：先把 `stickers/` 复制到 `~/.bili-ai/stickers/`（见上方安装步骤或 [stickers/README.md](stickers/README.md)），再通过 `stickers list` / `stickers get <名字或情绪>` 验证即可。

@@ -13,4 +13,6 @@
 
 PR #62 批量工具：round --n 6 --no-frames [--json]；discover --n 6 --kw 关键词 --json；batch-debrief <BV...> --no-frames --concurrency 2。round --dry 仅列候选；debrief --json 返回带 evidenceId 的结构化素材。config show / config set <pipeline字段> <JSON值> 调整找片参数。
 
+影音深读：watch-video <BV> 准备第一分 P 的 MP4，返回 VIDEO 路径。用 Antigravity 原生 read_file 打开这个文件。可加 --from / --to 指定片段，引用片段时间时加上返回的起始偏移。
+
 日记：diary show [--days 1]；diary show --private [--days 1]；life diary-status 查看生成状态与两个派生文件的实际路径；life diary-render 从权威事件恢复文件。life diary <JSON文件> 可明确保存感想，data.visibility=public/private，默认私人；不把私人来源改标公开。

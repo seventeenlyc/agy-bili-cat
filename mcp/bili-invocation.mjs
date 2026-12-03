@@ -180,7 +180,10 @@ export function prepareInvocation(parameters) {
   if (command === 'dm-batch' && mode !== 'read' && options.has('file') === options.has('resume')) throw Error('--file 和 --resume 需要二选一');
   if (command === 'life' && subcommand === 'context' && args[1] !== 'public-recommendation') throw Error('仅开放浏览用的 public-recommendation 上下文');
   if (command === 'ai-share' && !BV.test(args[0])) throw Error('需要有效 BV 号');
-  if (command === 'watch-video' && (!BV.test(args[0]) || (args[1] && !/^[234]x[234]$/.test(args[1])))) throw Error('请提供 BV 号及可选网格规格，例如 3x3');
+  if (command === 'watch-video' && (!BV.test(args[positions[0]]) ||
+      (positions.length === 2 && !/^[234]x[234]$/.test(args[positions[1]])))) {
+    throw Error('请提供 BV 号及可选网格规格，例如 3x3');
+  }
   if (command === 'comment' && options.has('referer')) {
     if (!/^https:\/\/(?:www\.bilibili\.com\/opus\/|t\.bilibili\.com\/)\d+\/?$/.test(args[options.get('referer')])) throw Error('referer 需要 B 站动态原帖 URL');
   }
@@ -196,6 +199,9 @@ export function prepareInvocation(parameters) {
     imageHash = createHash('sha256').update(readFileSync(sticker.path)).digest('hex');
   }
   if ((command === 'debrief' || command === 'round') && !options.has('json')) translated.push('--json');
+  if (command === 'debrief' && !['no-frames', 'grid', 'tile'].some(flag => options.has(flag))) {
+    translated.push('--no-frames');
+  }
 
   const phaseFlag = '--' + mode;
   const key = mode === 'read' ? null : createHash('sha256')

@@ -43,6 +43,8 @@ export function watchOptions(args, defaultDir) {
   if (fromSec !== null && toSec !== null && toSec <= fromSec) throw Error('--to 必须大于 --from')
   return {
     bvid: positional[0],
+    frames: positional.length > 1 || args.some(arg =>
+      arg === '--uniform' || arg === '--full-download' || arg === '--tile' || arg.startsWith('--tile=')),
     grid: (positional[1] ?? '3x3').toLowerCase(),
     outDir: positional[2] ?? defaultDir,
     tile,

@@ -7,8 +7,8 @@
     "BILI_WHALE_PLUGIN_ROOT": "${PLUGIN_ROOT}"
   },
   "restart_policy": "always",
-  "display_name": "Bili Whale (养鱼)",
-  "description": "B 站鲸鱼后台调度器与控制面板：自主唤醒、监听回复、日记与记忆工作器",
+  "display_name": "Bili Cat (养猫)",
+  "description": "B 站小猫后台调度器与控制面板：自主唤醒、监听回复、日记与记忆工作器",
   "has_web_ui": true,
   "agent_permissions": {
     "access_grants": [
@@ -16,10 +16,10 @@
     ]
   },
   "ui_config": {
-    "display_name": "养鱼",
+    "display_name": "养猫",
     "views": [
       {
-        "title": "养鱼",
+        "title": "养猫",
         "path": "/",
         "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE"
       }

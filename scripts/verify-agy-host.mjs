@@ -187,11 +187,11 @@ try {
   const plugin = (await import('../lib/index.js')).default
 
   // 1. Title routing verification
-  assert.equal(buildConversationTitle({ sessionRole: 'browse-main' }), '🐋 浏览')
-  assert.equal(buildConversationTitle({ sessionRole: 'private-main' }), '🐋 私信')
+  assert.equal(buildConversationTitle({ sessionRole: 'browse-main' }), '🐱 浏览')
+  assert.equal(buildConversationTitle({ sessionRole: 'private-main' }), '🐱 私信')
   assert.equal(
     buildConversationTitle({ sessionRole: 'public-task', requestId: 'bili-whale-listen-abcdef1234567890' }),
-    '🐋 回复 abcdef123456',
+    '🐱 回复 abcdef123456',
   )
   console.log('PASS 1: 三类会话角色标题路由正确')
 
@@ -228,7 +228,7 @@ try {
   const persisted = JSON.parse(fs.readFileSync(mapPath, 'utf8'))
   assert.equal(persisted.schema, 1)
   assert.equal(persisted.sessions['local-browse-1'].conversationId, firstRes.conversationId)
-  assert.equal(persisted.sessions['local-browse-1'].title, '🐋 浏览')
+  assert.equal(persisted.sessions['local-browse-1'].title, '🐱 浏览')
 
   await host.ctx.sessionController.create({ sessionId: 'local-dm-1', cwd: workDir, sessionRole: 'private-main' })
   await host.ctx.sessionController.prompt({
@@ -248,9 +248,9 @@ try {
   })
 
   const callsAfterCreates = readCalls()
-  assert.ok(callsAfterCreates[0].rest.includes('--title=🐋 浏览'))
-  assert.ok(callsAfterCreates[1].rest.includes('--title=🐋 私信'))
-  assert.ok(callsAfterCreates[2].rest.includes('--title=🐋 回复 task99887766'))
+  assert.ok(callsAfterCreates[0].rest.includes('--title=🐱 浏览'))
+  assert.ok(callsAfterCreates[1].rest.includes('--title=🐱 私信'))
+  assert.ok(callsAfterCreates[2].rest.includes('--title=🐱 回复 task99887766'))
 
   // Continue browse conversation
   await host.ctx.sessionController.prompt({

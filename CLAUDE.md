@@ -4,16 +4,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 项目概述
 
-**bili-whale** 是一个 Antigravity 插件，模拟一条 B 站账号的"鲸鱼"，具备持续浏览、动态记忆、自我归纳、心情与分享欲的独立后台流程。核心特点：
+**agy-bili-whale**（插件 ID `bili-whale`，展示名「Bili Cat · 养猫」）是一个 Antigravity 插件，由 `dsh-bili-whale` 迁移改造而来，模拟一只 B 站账号的"小猫"，具备持续浏览、动态记忆、自我归纳、心情与分享欲的独立后台流程。核心特点：
 - **数据完全本地**：账号凭据存储在 `~/.bili-ai/credentials.json`，不外传
 - **有证据的记忆**：每条记忆和行为都带来源事件与可核查引用
-- **模块化架构**：宿主侧（lib/）处理调度和设置，工具侧（tools/）处理 API 和数据层
+- **模块化架构**：宿主侧（lib/ + sidecars/）处理调度和设置，受控 MCP 层（mcp/）与工具侧（tools/）处理 API 和数据层
 
 ## 环境和依赖
 
 - **Node.js**：`^22.13.0 || >=23.4.0`（推荐 Node 24 LTS）
 - **ffmpeg**（可选）：用于视频抽帧、音频分析和运动检测
-- **安装**：在仓库根目录运行 `npm run install:agy -- --validate`。在 Antigravity 的 Automations / Sidecars 启用养鱼、选择项目并审核 MCP 授权。
+- **安装**：在仓库根目录运行 `npm run install:agy -- --validate`。在 Antigravity 的 Automations / Sidecars 启用 **Bili Cat (养猫)**、选择项目并审核 MCP 授权。
 
 ### 快速自检
 

@@ -1,11 +1,12 @@
 {
   "name": "bili-whale",
   "version": "1.0.3",
-  "description": "Antigravity B站鲸鱼插件：持续浏览、动态记忆、自我归纳与有证据的心情和分享欲。",
+  "description": "Antigravity B 站养猫插件（bili-whale）：按作息自主刷片、动态记忆、自我归纳、双日记与有证据的心情和分享欲。",
   "keywords": [
     "antigravity",
     "agy-plugin",
     "bilibili",
+    "cat",
     "agent",
     "diary"
   ],

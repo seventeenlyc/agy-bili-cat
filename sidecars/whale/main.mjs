@@ -65,7 +65,7 @@ let closeMailbox
 try {
   closeMailbox = await startAgyMailbox({ agentApi, readSettings: () => config({ fresh: true }).notify })
 } catch (error) {
-  console.warn('[bili-whale] 鲸鱼信箱服务无法启动：' + (error.code ?? error.name))
+  console.warn('[bili-whale] 小猫信箱服务无法启动：' + (error.code ?? error.name))
 }
 
 const javascript = 'application/javascript; charset=utf-8'

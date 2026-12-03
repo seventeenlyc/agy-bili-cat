@@ -1,20 +1,21 @@
 # 表情包
 
-这里是这条鲸鱼的 42 张表情包（480×480 PNG）：`index.json` 是目录，`small/` 是图。
+这里是这只小猫的 15 张专属表情包（PNG / JPG）：`index.json` 是目录，`small/` 是图。
 
 `index.json` 每条记录：
 
 ```json
 {
-  "file": "01-开心.png",
-  "path": "small/01-开心.png",
-  "cn": "开心",
-  "mood": "happy",
-  "tags": ["开心", "高兴"],
-  "desc": "眯眼大笑，双手张开，旁边有星星和小花",
-  "w": 480, "h": 480,
-  "bytes": 227245,
-  "addedAt": "2026-10-29T00:53:30.759Z"
+  "file": "01-最喜欢你了.jpg",
+  "path": "small/01-最喜欢你了.jpg",
+  "cn": "最喜欢你了",
+  "mood": "love",
+  "tags": ["最喜欢你了", "喜欢", "爱你", "贴贴", "开心"],
+  "desc": "抱着小猫眯眼大笑，满屏爱心，写着「最喜欢你了~♡」",
+  "w": 312,
+  "h": 312,
+  "bytes": 26402,
+  "addedAt": "2026-12-03T00:00:00.000Z"
 }
 ```
 
@@ -25,22 +26,22 @@
 ```powershell
 # 把仓库里的 stickers/ 整个复制过去
 New-Item -ItemType Directory -Force "$HOME\.bili-ai\stickers" | Out-Null
-Copy-Item .\stickers\index.json  "$HOME\.bili-ai\stickers\" -Force
-Copy-Item .\stickers\small       "$HOME\.bili-ai\stickers\small" -Recurse -Force
+Copy-Item .\stickers\index.json "$HOME\.bili-ai\stickers\" -Force
+Remove-Item "$HOME\.bili-ai\stickers\small" -Recurse -Force -ErrorAction SilentlyContinue
+Copy-Item .\stickers\small "$HOME\.bili-ai\stickers\small" -Recurse -Force
 ```
 
 然后：
 
 ```powershell
 node tools/bili.mjs stickers list        # 简短目录（编号/名字/情绪）
-node tools/bili.mjs stickers list 12     # 从第 12 条继续
-node tools/bili.mjs stickers get 开心     # 拿到准确文件路径
+node tools/bili.mjs stickers get 最喜欢你了 # 拿到准确文件路径
 ```
 
-配图时把 `path` 传给发图参数：
+配图时把 `path` 传给发图参数（在 Antigravity 会话里通过 MCP 传 `--pic sticker:<ID>`）：
 
 ```powershell
-node tools/bili.mjs dm      --msg "…" --pic "$HOME\.bili-ai\stickers\small\01-开心.png" --dry
+node tools/bili.mjs dm --msg "…" --pic "$HOME\.bili-ai\stickers\small\01-最喜欢你了.jpg" --dry
 node tools/bili.mjs comment BV… --message "…" --pic <路径> --dry
 ```
 
@@ -48,8 +49,8 @@ node tools/bili.mjs comment BV… --message "…" --pic <路径> --dry
 
 ## 换成你自己的图
 
-1. 把 PNG 放进 `~/.bili-ai/stickers/`（`small/` 与可选的 `original/`）
-2. 在 `index.json` 里追加记录，字段照上面的格式：`path` 必须与真实相对路径一致
+1. 把 PNG / JPG / GIF / WebP 放进 `~/.bili-ai/stickers/`（`small/`）
+2. 在 `index.json` 里追加或修改记录，字段照上面的格式：`path` 必须与真实相对路径一致
 3. 别手写坏 `path`：`stickers get` 会做越界与类型校验，路径错了会直接报错而不是静默取错图
 
 字段约定：
@@ -65,6 +66,6 @@ node tools/bili.mjs comment BV… --message "…" --pic <路径> --dry
 
 ## 来源与许可
 
-这些图来自公开网络的表情包素材，仅用于这条鲸鱼的**本地**表达（发私信/评论时配图）。
+这些表情包素材仅用于这只小猫的**本地**表达（发私信/评论时配图）。
 它们不随 MIT 代码许可授权；如果你要再分发或商用，请自行确认原图权利。
 不想用可以整套删掉：删掉 `~/.bili-ai/stickers/` 后，配图能力自动失效，其它功能不受影响。

@@ -44,8 +44,8 @@ try {
   assert.equal(JSON.parse(await readFile(updatedState)).revision, 2)
   console.log('PASS import-dsh copies legacy config, life and cursor; repeat preserves new state')
 
-  const preview = await command('notify', '鲸鱼测试通知', '--title', '验收', '--dry')
-  assert.match(preview.stdout, /鲸鱼信箱/)
+  const preview = await command('notify', '小猫测试通知', '--title', '验收', '--dry')
+  assert.match(preview.stdout, /小猫信箱/)
   assert.match(preview.stdout, /验收/)
   console.log('PASS agy mailbox dry run works without host or configured credentials')
 

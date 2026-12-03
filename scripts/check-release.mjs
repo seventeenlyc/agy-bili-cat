@@ -142,6 +142,7 @@ try {
 
   const errors = []
   const requiredFiles = [
+    'tools/whale-host.mjs', 'lib/agy-cli.js', 'tools/templates/config.example.json',
     'package.json', 'plugin.json', 'assets/logo.svg',
     'sidecars/whale/sidecar.json', 'sidecars/whale/main.mjs', 'sidecars/whale/index.html', 'sidecars/whale/styles.css',
     'mcp_config.json', 'mcp/bili-mcp.mjs', 'skills/bili-whale/SKILL.md', 'behavior/BEHAVIOR.md',

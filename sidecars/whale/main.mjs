@@ -6,7 +6,7 @@ import { createAgentApi } from '../../lib/agentapi.js'
 import { createAgyHost } from '../../lib/agy-host.js'
 import { createLlmProvider } from '../../lib/llm-provider.js'
 import plugin from '../../lib/index.js'
-import { readSchedulerHealth } from '../../lib/scheduler-health.js'
+import { lockScheduler, readSchedulerHealth } from '../../lib/scheduler-health.js'
 import { isPending } from '../../tools/lib/night-plan.mjs'
 import { config } from '../../tools/lib/config.mjs'
 import { startAgyMailbox } from '../../lib/agy-mailbox.js'
@@ -59,6 +59,7 @@ const host = createAgyHost({
   },
 })
 
+const releaseScheduler = await lockScheduler(WHALE_HOME)
 plugin.apply(host.ctx)
 
 let closeMailbox
@@ -111,7 +112,10 @@ for (const sig of ['SIGINT', 'SIGTERM']) {
     try {
       host.dispose()
     } catch {}
-    void Promise.allSettled([app.close(), closeMailbox?.()]).finally(() => process.exit(0))
+    void Promise.allSettled([app.close(), closeMailbox?.()]).finally(async () => {
+      await releaseScheduler()
+      process.exit(0)
+    })
   })
 }
 

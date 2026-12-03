@@ -14,7 +14,7 @@
 她有一套会自我归纳的长期记忆、一套会被真实经历推动的心情与分享欲，也会在你聊过之后补上一句、在你久未出现时主动敲你。
 
 - **不是「定时发评论的机器人」**：没有素材就不说话，判断不了就不发
-- **不是「聊天窗口套壳」**：她的浏览、记忆、心情、日记、分享都跑在独立的 **Antigravity Sidecar** 后台进程里
+- **不是「聊天窗口套壳」**：她的浏览、记忆、心情、日记、分享都由独立的 **Antigravity Sidecar** 或 **agy CLI 常驻进程**调度
 - **不是黑盒**：每条记忆、每个话题、每次发言都带来源事件与可核对的引用
 
 > 插件完全运行在你自己的机器上，B 站登录凭据与模型 API Key 仅落在本机 `~/.bili-ai/`，不上传任何第三方服务器。
@@ -115,7 +115,34 @@ node tools/bili.mjs selftest  # 检查配置、登录态、调度器、日记状
 2. 从侧栏打开 **养猫** 控制面板
 3. 小猫会话中会通过预授权的 `bili-whale_bili/bili` MCP 工具与 `skills/bili-whale/SKILL.md` 规范执行操作
 
-**升级**：拉取最新源码后重新运行 `npm run install:agy -- --validate`，再在 Antigravity 重载 Sidecar。运行数据位于 `~/.bili-whale`（可用 `WHALE_HOME` 指定），升级不会覆盖配置、凭据与记忆。
+**升级**：拉取最新源码后重新运行 `npm run install:agy -- --validate`，再在 Antigravity 重载 Sidecar（或重启 CLI 常驻服务）。运行数据位于 `~/.bili-whale`（可用 `WHALE_HOME` 指定），升级不会覆盖配置、凭据与记忆。
+
+### 在服务器使用 agy CLI
+
+在无桌面环境的服务器上，可以用同一个系统用户安装 Node.js、`agy` 和本插件。先在 SSH 终端运行一次 `agy` 完成 Google 登录（见 [Antigravity CLI 登录说明](https://antigravity.google/docs/install?tab=cli)），再在仓库根目录执行：
+
+```bash
+npm run install:agy -- --validate
+node tools/whale-host.mjs check
+node tools/whale-host.mjs login
+```
+
+- `check` 会通过真实 `agy` 会话执行一次只读 MCP 调用，验证插件和权限已就绪。
+- `login` 会在当前终端显示 B 站二维码，请用养猫号扫码（同一系统用户已有登录态可跳过）。交互使用时，打开 `agy` 并输入「用 bili-whale 查看小猫今天的日记」，按 CLI 提示授权 `bili-whale_bili/bili`。
+- 第一次配置可参照 `tools/templates/config.example.json` 编辑 `~/.bili-whale/bili-whale.config.json`。扫码会自动保存 `self`，请再补全 `owner.mid`（你的 B 站 UID）、`owner.name`（昵称）与作息。若自定义数据目录，请在扫码、配置、运行与运维命令中使用同一个绝对路径 `WHALE_HOME`。
+- 后台归纳、日记与心情使用配置中的 `llm`（例如 `{"type":"gemini","model":"你的模型名","apiKeyEnv":"WHALE_BG_GEMINI_KEY"}`，Anthropic 用 `type: "anthropic"`，OpenAI 兼容用 `type: "openai-compatible"` 并填写 `baseUrl`），由服务环境注入密钥。小猫浏览与回复会话使用 `agy` 自身模型，可用 `WHALE_AGY_MODEL` 指定 `agy models` 列出的模型，也可用 `WHALE_AGY_BIN` 指定 `agy` 可执行路径。
+
+```bash
+node tools/bili.mjs session
+node tools/bili.mjs night plan
+node tools/whale-host.mjs run
+# 在同一系统用户的另一个终端检查 lastTickAt
+node tools/whale-host.mjs status
+```
+
+- `run` 为前台常驻进程，可交给 `systemd` 等进程管理器托管（配置同一系统用户、正确的 `HOME`、包含 Node.js 与 `agy` 的 `PATH` 以及后台模型密钥）；按 `Ctrl+C` 或发送 `SIGTERM` 优雅停止。
+- 每个数据目录只能运行一个调度宿主（内置调度锁防双开）；复用桌面数据目录前，请先在 Antigravity 桌面端停用对应 Sidecar。CLI 会话 ID 单独保存在 `whale-agy-cli-sessions.json`，配置、日记与记忆沿用原目录。
+- 需要「小猫信箱」时，用同一用户运行 `agy --print='这是小猫信箱，请回复 OK。' --output-format=json`，将返回的 `conversation_id` 填入 `notify.conversationId` 并将 `notify.type` 设为 `agy`。启动 `run` 后用 `node tools/bili.mjs notify --test --dry` 预览，再换成 `--go` 发送。
 
 ### 从 DSH（旧版养鱼）迁移
 
@@ -343,7 +370,8 @@ node tools/bili.mjs check-comment <rpid>               # 回读复核
 | `~/.bili-whale/whale-life/<账号+主人指纹>/` | 记忆库、事件流、两本日记 |
 | `~/.bili-whale/whale-listen.json` | 监听游标 |
 | `~/.bili-whale/whale-scheduler.json` | 调度器健康心跳（`lastTickAt`） |
-| `~/.bili-whale/whale-agy-sessions.json` | Antigravity 会话映射表 |
+| `~/.bili-whale/whale-agy-sessions.json` | Antigravity 桌面 Sidecar 会话映射表 |
+| `~/.bili-whale/whale-agy-cli-sessions.json` | Antigravity CLI 常驻宿主会话映射表 |
 | `~/.bili-whale/shots/` | 抽帧九宫格、封面、字幕缓存 |
 
 `WHALE_HOME` 控制 Sidecar、MCP 与 CLI 共用的数据根目录；旧环境变量 `DSH_HOME` 保留作兼容回退。

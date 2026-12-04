@@ -130,7 +130,7 @@ node tools/whale-host.mjs login
 - `check` 会通过真实 `agy` 会话执行一次只读 MCP 调用，验证插件和权限已就绪。
 - `login` 会在当前终端显示 B 站二维码，请用养猫号扫码（同一系统用户已有登录态可跳过）。交互使用时，打开 `agy` 并输入「用 bili-whale 查看小猫今天的日记」，按 CLI 提示授权 `bili-whale_bili/bili`。
 - 第一次配置可参照 `tools/templates/config.example.json` 编辑 `~/.bili-whale/bili-whale.config.json`。扫码会自动保存 `self`，请再补全 `owner.mid`（你的 B 站 UID）、`owner.name`（昵称）与作息。若自定义数据目录，请在扫码、配置、运行与运维命令中使用同一个绝对路径 `WHALE_HOME`。
-- 后台归纳、日记与心情使用配置中的 `llm`（例如 `{"type":"gemini","model":"你的模型名","apiKeyEnv":"WHALE_BG_GEMINI_KEY"}`，Anthropic 用 `type: "anthropic"`，OpenAI 兼容用 `type: "openai-compatible"` 并填写 `baseUrl`），由服务环境注入密钥。小猫浏览与回复会话使用 `agy` 自身模型，可用 `WHALE_AGY_MODEL` 指定 `agy models` 列出的模型，也可用 `WHALE_AGY_BIN` 指定 `agy` 可执行路径。
+- 后台归纳、日记、心情与社交使用配置中的 `llm`。使用 Antigravity 内置模型时填写 `{"type":"antigravity"}`，可用 `model` 指定 `agy models` 列出的模型 ID。使用外部模型时可填写 `{"type":"gemini","model":"你的模型名","apiKeyEnv":"WHALE_BG_GEMINI_KEY"}`。Anthropic 用 `type: "anthropic"`，OpenAI 兼容用 `type: "openai-compatible"` 并填写 `baseUrl`。小猫浏览与回复会话可通过 `WHALE_AGY_MODEL` 单独指定模型。`WHALE_AGY_BIN` 可为两类任务指定 `agy` 可执行路径。
 
 ```bash
 node tools/bili.mjs session
@@ -140,7 +140,7 @@ node tools/whale-host.mjs run
 node tools/whale-host.mjs status
 ```
 
-- `run` 为前台常驻进程，可交给 `systemd` 等进程管理器托管（配置同一系统用户、正确的 `HOME`、包含 Node.js 与 `agy` 的 `PATH` 以及后台模型密钥）；按 `Ctrl+C` 或发送 `SIGTERM` 优雅停止。
+- `run` 为前台常驻进程，可交给 `systemd` 等进程管理器托管。配置同一系统用户、正确的 `HOME` 和包含 Node.js 与 `agy` 的 `PATH`。选择外部后台模型时可从服务环境注入 API Key。按 `Ctrl+C` 或发送 `SIGTERM` 停止。
 - 每个数据目录只能运行一个调度宿主（内置调度锁防双开）；复用桌面数据目录前，请先在 Antigravity 桌面端停用对应 Sidecar。CLI 会话 ID 单独保存在 `whale-agy-cli-sessions.json`，配置、日记与记忆沿用原目录。
 - 需要「小猫信箱」时，用同一用户运行 `agy --print='这是小猫信箱，请回复 OK。' --output-format=json`，将返回的 `conversation_id` 填入 `notify.conversationId` 并将 `notify.type` 设为 `agy`。启动 `run` 后用 `node tools/bili.mjs notify --test --dry` 预览，再换成 `--go` 发送。
 
@@ -168,7 +168,7 @@ node tools/bili.mjs life import-dsh
 5. **定作息**：设置一个或多个时间窗（例如 `04:06–04:09`）与每窗醒来次数
 6. **选分享出口**：主人私信或公开评论 @ 你
 7. **开监听**（可选）：评论回复监听、主人私信监听
-8. **配置后台工作器模型**：在「后台工作器模型」选择 **OpenAI 兼容**、**Anthropic Messages** 或 **Gemini 原生 API**，填写模型名并保存，再填写 API Key（也可通过 Sidecar 环境变量提供）
+8. **配置后台工作器模型**：在「后台工作器模型」选择 **Antigravity 内置**、**OpenAI 兼容**、**Anthropic Messages** 或 **Gemini 原生 API**。内置模式复用本机 `agy` 的 Google 登录，模型 ID 可留空。外部模式填写模型名并保存，再填写 API Key，也可通过 Sidecar 环境变量提供。
 9. **手工验证**：运行 `node tools/bili.mjs night plan` 确认今晚唤醒计划
 
 ---
@@ -185,10 +185,10 @@ node tools/bili.mjs life import-dsh
 | **口味** | 爱看的关键词、不想看的词 |
 | **作息** | 时间窗、跳过概率、每轮候选条数 |
 | **日记与推送** | 是否推送公开日记、推送渠道（支持 **Antigravity 小猫信箱** / 桌面通知 / B 站私信 / Webhook / 自定义命令） |
-| **后台工作器模型** | 模型协议（OpenAI 兼容 / Anthropic / Gemini）、API 基址、模型名与本地密钥 |
+| **后台工作器模型** | Antigravity 内置模型或外部模型（OpenAI 兼容 / Anthropic / Gemini） |
 | **工具链** | 工作目录、工具路径与一键体检 |
 
-> **后台模型说明**：Anthropic 与 Gemini 基址留空时默认使用官方接口，有自建网关时填写对应协议基址；OpenAI 兼容服务需填写基址（如 `https://api.openai.com/v1`）。本地 API Key 按服务分别保存在 `~/.bili-ai/llm-credentials.json`，切换回来无需重填。
+> **后台模型说明**：内置模式通过 `agy` 执行单轮文本补全，消耗 Antigravity 账号的模型额度。留空沿用 CLI 当前模型，指定模型时可用 `agy models` 查询 ID。Anthropic 与 Gemini 基址留空时使用官方接口，OpenAI 兼容服务需填写基址（如 `https://api.openai.com/v1`）。外部 API Key 按服务独立保存在本地，切回原服务可继续使用已保存的密钥。
 >
 > **配置「小猫信箱」**：先在 Antigravity 新建一个专门收通知的会话（例如命名为 **小猫信箱**），用 `agy conversations list` 拿到会话 ID，在「监听与通知」选择 **Antigravity 小猫信箱**、填入 ID 并点击 **发条测试** 即可。
 
@@ -403,7 +403,7 @@ node tools/bili.mjs check-comment <rpid>               # 回读复核
 A：先跑 `node tools/bili.mjs selftest` 检查配置与登录态；再确认 Antigravity 的 **Automations / Sidecars** 中已启用 **Bili Cat (养猫)** 并审核权限，以及 `~/.bili-whale/whale-scheduler.json` 的 `lastTickAt` 在持续刷新。
 
 **Q：后台工作器提示模型不可用？**  
-A：检查「后台工作器模型」中协议、基址与模型名是否已保存；若用环境变量提供 API Key，需在启动 Antigravity 的环境中生效。小猫信箱推送失败时，核对 Sidecar 在线状态与专用会话 ID。
+A：内置模式先用 `agy models` 检查本机 CLI 登录和可用模型，Sidecar 找不到 CLI 时可在启动环境中设置 `WHALE_AGY_BIN`。外部模式检查协议、基址、模型名和 API Key。小猫信箱推送失败时，核对 Sidecar 在线状态与专用会话 ID。
 
 **Q：她怎么一直不说话？**  
 A：属于正常克制行为。没有合适素材、分享欲未达阈值或当日额度已满都不会硬发。可查 `node tools/bili.mjs life affect-status` 与 `node tools/bili.mjs quota status`。

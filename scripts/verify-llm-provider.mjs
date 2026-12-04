@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
@@ -127,11 +128,40 @@ try {
   await once(server, 'listening')
   const baseUrl = 'http://127.0.0.1:' + server.address().port + '/compat/v1'
   const { createAgyHost } = await import('../lib/agy-host.js')
+  const { createAgyCli } = await import('../lib/agy-cli.js')
   const { createLlmProvider } = await import('../lib/llm-provider.js')
   const plugin = (await import('../lib/index.js')).default
   const routes = new Map()
+  const cliCalls = []
+  const fakeAgy = path.join(root, 'fake-agy.mjs')
+  await writeFile(fakeAgy, `
+    import { createInterface } from 'node:readline'
+    const id = 'worker-turn'
+    const print = event => console.log(JSON.stringify(event))
+    const step = step_type => print({ event: 'step_update', step_update: {
+      conversation_id: id, state: 'DONE', step_type,
+    } })
+    print({ event: 'init', conversation_id: id })
+    for await (const line of createInterface({ input: process.stdin })) {
+      step('user_input')
+      const prompt = JSON.parse(line).message.content
+      if (prompt.includes('request a tool')) step('tool')
+      print({ event: 'result', result: {
+        conversation_id: id, status: 'SUCCESS', response: JSON.stringify({ prompt }),
+        usage: { output_tokens: 32 },
+      } })
+    }
+  `)
+  const agy = createAgyCli({
+    workDir: root,
+    defaultModel: 'foreground-model',
+    spawnProcess: (_, args, options) => {
+      cliCalls.push(args)
+      return spawn(process.execPath, [fakeAgy, ...args], options)
+    },
+  })
   host = createAgyHost({
-    ...createLlmProvider(),
+    ...createLlmProvider({ agy }),
     app: { api: (name, handler, method) => routes.set(method + ' ' + name, handler) },
     agentApi: {}, whaleHome,
   })
@@ -286,6 +316,31 @@ try {
   assert.equal(await invoke(), '{"result":"鲸鱼"}')
   assert.equal(requests.at(-1).anthropic, anthropicKey)
   console.log('PASS Anthropic 与 Gemini 原生请求、流式文本、结束状态和提供商密钥隔离')
+
+  const externalRequestCount = requests.length
+  const builtIn = await api(route, { config: { llm: { type: 'antigravity', model: 'fixture-agy-model' } } })
+  assert.equal(builtIn.status, 200)
+  assert.deepEqual(builtIn.body.config.llm, {
+    type: 'antigravity', baseUrl: '', model: 'fixture-agy-model', apiKeyEnv: '',
+  })
+  assert.deepEqual(builtIn.body.llmCredentials, { present: false, source: null })
+  assert.equal((await api(keyRoute, { action: 'clear', provider: 'antigravity' })).status, 400)
+  const reply = JSON.parse(await invoke())
+  assert.match(reply.prompt, /fixture system/)
+  assert.match(reply.prompt, /fixture prompt/)
+  const args = cliCalls.at(-1)
+  assert.equal(args[args.indexOf('--model') + 1], 'fixture-agy-model')
+  assert.equal(args.includes('--conversation'), false)
+  assert.equal(args.includes('--disable-slash-commands'), true)
+  const settings = JSON.parse(args[args.indexOf('--settings') + 1])
+  assert.equal(settings.toolPermission, 'strict')
+  assert.ok(settings.permissions.deny.includes('mcp(*)'))
+  await assert.rejects(complete({ prompt: 'request a tool' }), { code: 'AFFECT_TOOL_CALL' })
+  assert.equal((await api(route, { config: { llm: { model: '' } } })).status, 200)
+  await invoke()
+  assert.equal(cliCalls.at(-1).includes('--model'), false)
+  assert.equal(requests.length, externalRequestCount)
+  console.log('PASS Antigravity 内置模型可保存、传递模型 ID、使用 CLI 默认模型并拒绝工具调用')
 
   const restored = await saveSettings({ type: 'openai-compatible', baseUrl, model: 'second-model', apiKeyEnv: 'WHALE_TEST_LLM_KEY' })
   assert.equal(restored.status, 200)
